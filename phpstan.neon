@@ -1,0 +1,13 @@
+# phpstan.neon
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app/
+        - config/
+        - database/
+        - routes/
+    level: 8
+    checkMissingCallableSignature: true
+    treatPhpDocTypesAsCertain: false

@@ -1,0 +1,15 @@
+# .dockerignore
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/keys/*
+.phpunit.result.cache
+docker-compose.yml

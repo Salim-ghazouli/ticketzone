@@ -1,0 +1,4 @@
+# .github/CODEOWNERS
+* @mohammad-alghazouli
+/database/migrations/ @mohammad-alghazouli
+/app/Services/ @mohammad-alghazouli
