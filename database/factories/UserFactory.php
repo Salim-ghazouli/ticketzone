@@ -1,44 +1,52 @@
 <?php
+// database/factories/UserFactory.php
+
+declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
+use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
+ * @extends Factory<User>
  */
-class UserFactory extends Factory
+final class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
-    protected static ?string $password;
+    protected $model = User::class;
 
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
             'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
+            'phone' => '+9639' . fake()->unique()->numerify('########'),
+            'phone_verified_at' => CarbonImmutable::now('UTC'),
+            'password_hash' => Hash::make('Password123'),
+            'role' => UserRole::Customer,
+            'preferences_schema_version' => 1,
+            'preferences_json' => null,
+            'status' => UserStatus::Active,
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
+    public function unverified(): self
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+        return $this->state(static fn(): array => [
+            'phone_verified_at' => null,
+        ]);
+    }
+
+    public function suspended(): self
+    {
+        return $this->state(static fn(): array => [
+            'status' => UserStatus::Suspended,
         ]);
     }
 }
