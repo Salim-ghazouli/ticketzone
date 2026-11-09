@@ -1,5 +1,5 @@
 <?php
-// app/Repositories/Eloquent/EloquentUserRepository.php
+// app/Repositories/Eloquent/EloquentUserRepository.php (محدّث بدوال الملف الشخصي)
 
 declare(strict_types=1);
 
@@ -24,6 +24,19 @@ final readonly class EloquentUserRepository implements UserRepositoryInterface
         'created_at',
     ];
 
+    private const PROFILE_COLUMNS = [
+        'id',
+        'name',
+        'phone',
+        'phone_verified_at',
+        'role',
+        'preferences_schema_version',
+        'preferences_json',
+        'status',
+        'created_at',
+        'updated_at',
+    ];
+
     public function existsByPhone(string $phone): bool
     {
         return User::query()->where('phone', $phone)->exists();
@@ -31,26 +44,21 @@ final readonly class EloquentUserRepository implements UserRepositoryInterface
 
     public function findByPhoneForAuth(string $phone): ?User
     {
-        return User::query()
-            ->select(self::AUTH_COLUMNS)
-            ->where('phone', $phone)
-            ->first();
+        return User::query()->select(self::AUTH_COLUMNS)->where('phone', $phone)->first();
     }
 
     public function findById(int $userId): ?User
     {
-        return User::query()
-            ->select(self::AUTH_COLUMNS)
-            ->where('id', $userId)
-            ->first();
+        return User::query()->select(self::AUTH_COLUMNS)->where('id', $userId)->first();
     }
 
-    public function createUser(
-        string $name,
-        string $phone,
-        string $passwordHash,
-        UserRole $role,
-    ): User {
+    public function findProfileById(int $userId): ?User
+    {
+        return User::query()->select(self::PROFILE_COLUMNS)->where('id', $userId)->first();
+    }
+
+    public function createUser(string $name, string $phone, string $passwordHash, UserRole $role): User
+    {
         return User::query()->create([
             'name' => $name,
             'phone' => $phone,
@@ -61,15 +69,34 @@ final readonly class EloquentUserRepository implements UserRepositoryInterface
         ]);
     }
 
+    public function updateProfileAtomically(
+        int $userId,
+        string $name,
+        ?array $preferences,
+        int $schemaVersion,
+        CarbonImmutable $updatedAt,
+    ): bool {
+        $encodedPrefs = $preferences !== null ? json_encode($preferences, JSON_THROW_ON_ERROR) : null;
+
+        $affected = User::query()
+            ->where('id', $userId)
+            ->where('status', UserStatus::Active->value)
+            ->update([
+                'name' => $name,
+                'preferences_json' => $encodedPrefs,
+                'preferences_schema_version' => $schemaVersion,
+                'updated_at' => $updatedAt,
+            ]);
+
+        return $affected === 1;
+    }
+
     public function markPhoneVerified(int $userId, CarbonImmutable $verifiedAt): bool
     {
         $affected = User::query()
             ->where('id', $userId)
             ->whereNull('phone_verified_at')
-            ->update([
-                'phone_verified_at' => $verifiedAt,
-                'updated_at' => $verifiedAt,
-            ]);
+            ->update(['phone_verified_at' => $verifiedAt, 'updated_at' => $verifiedAt]);
 
         return $affected === 1;
     }
@@ -81,8 +108,6 @@ final readonly class EloquentUserRepository implements UserRepositoryInterface
 
     public function revokeTokenById(User $user, int $tokenId): bool
     {
-        $deleted = $user->tokens()->where('id', $tokenId)->delete();
-
-        return $deleted === 1;
+        return $user->tokens()->where('id', $tokenId)->delete() === 1;
     }
 }

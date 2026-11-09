@@ -1,5 +1,5 @@
 <?php
-// app/Repositories/Contracts/UserRepositoryInterface.php
+// app/Repositories/Contracts/UserRepositoryInterface.php (محدّث بدوال الملف الشخصي)
 
 declare(strict_types=1);
 
@@ -17,12 +17,25 @@ interface UserRepositoryInterface
 
     public function findById(int $userId): ?User;
 
+    public function findProfileById(int $userId): ?User;
+
     public function createUser(
         string $name,
         string $phone,
         string $passwordHash,
         UserRole $role,
     ): User;
+
+    /**
+     * @param array<string, mixed>|null $preferences
+     */
+    public function updateProfileAtomically(
+        int $userId,
+        string $name,
+        ?array $preferences,
+        int $schemaVersion,
+        CarbonImmutable $updatedAt,
+    ): bool;
 
     public function markPhoneVerified(int $userId, CarbonImmutable $verifiedAt): bool;
 

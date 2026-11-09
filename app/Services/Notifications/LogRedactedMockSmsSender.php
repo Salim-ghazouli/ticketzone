@@ -21,5 +21,12 @@ final readonly class LogRedactedMockSmsSender implements SmsSenderInterface
             'phone' => $phone,
             'otp' => $plainOtpCode,
         ]);
+        if (app()->environment('local', 'testing')) {
+            file_put_contents(
+                storage_path('logs/latest_otp.txt'),
+                "[" . now()->toDateTimeString() . "] Phone: $phone | OTP: $plainOtpCode" . PHP_EOL,
+                FILE_APPEND
+            );
+        }
     }
 }

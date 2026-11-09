@@ -1,15 +1,18 @@
 <?php
-// app/Providers/RepositoryServiceProvider.php
-// Register App\Providers\RepositoryServiceProvider::class in bootstrap/providers.php
+// app/Providers/RepositoryServiceProvider.php (تحديث الربط)
 
 declare(strict_types=1);
 
 namespace App\Providers;
 
 use App\Repositories\Contracts\AuditLogRepositoryInterface;
+use App\Repositories\Contracts\CategoryRepositoryInterface;
+use App\Repositories\Contracts\EventRepositoryInterface;
 use App\Repositories\Contracts\OtpCodeRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Eloquent\EloquentAuditLogRepository;
+use App\Repositories\Eloquent\EloquentCategoryRepository;
+use App\Repositories\Eloquent\EloquentEventRepository;
 use App\Repositories\Eloquent\EloquentOtpCodeRepository;
 use App\Repositories\Eloquent\EloquentUserRepository;
 use App\Services\Notifications\Contracts\SmsSenderInterface;
@@ -23,6 +26,8 @@ final class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(UserRepositoryInterface::class, EloquentUserRepository::class);
         $this->app->bind(OtpCodeRepositoryInterface::class, EloquentOtpCodeRepository::class);
         $this->app->bind(AuditLogRepositoryInterface::class, EloquentAuditLogRepository::class);
+        $this->app->bind(CategoryRepositoryInterface::class, EloquentCategoryRepository::class);
+        $this->app->bind(EventRepositoryInterface::class, EloquentEventRepository::class);
         $this->app->bind(SmsSenderInterface::class, LogRedactedMockSmsSender::class);
     }
 }

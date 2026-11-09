@@ -1,5 +1,5 @@
 <?php
-// config/ticketzone.php
+// config/ticketzone.php (تحديث ملف الإعدادات بإضافة قسم catalog)
 
 declare(strict_types=1);
 
@@ -11,6 +11,16 @@ return [
     ],
     'auth' => [
         'token_ttl_minutes' => (int) env('SANCTUM_TOKEN_TTL_MINUTES', 43200),
+    ],
+    'catalog' => [
+        'default_per_page' => 15,
+        'max_per_page' => 50,
+        'preferences_schema_version' => 1,
+        'ranking_weights' => [
+            'category_match' => 40,
+            'city_match' => 30,
+            'budget_match' => 20,
+        ],
     ],
     'booking' => [
         'hold_ttl_minutes' => (int) env('BOOKING_HOLD_TTL_MINUTES', 10),
