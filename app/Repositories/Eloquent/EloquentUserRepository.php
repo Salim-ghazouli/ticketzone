@@ -76,9 +76,20 @@ final readonly class EloquentUserRepository implements UserRepositoryInterface
         int $schemaVersion,
         CarbonImmutable $updatedAt,
     ): bool {
-        $encodedPrefs = $preferences !== null ? json_encode($preferences, JSON_THROW_ON_ERROR) : null;
+        $exists = User::query()
+            ->where('id', $userId)
+            ->where('status', UserStatus::Active->value)
+            ->exists();
 
-        $affected = User::query()
+        if (! $exists) {
+            return false;
+        }
+
+        $encodedPrefs = $preferences !== null
+            ? json_encode($preferences, JSON_THROW_ON_ERROR)
+            : null;
+
+        User::query()
             ->where('id', $userId)
             ->where('status', UserStatus::Active->value)
             ->update([
@@ -88,7 +99,7 @@ final readonly class EloquentUserRepository implements UserRepositoryInterface
                 'updated_at' => $updatedAt,
             ]);
 
-        return $affected === 1;
+        return true;
     }
 
     public function markPhoneVerified(int $userId, CarbonImmutable $verifiedAt): bool
@@ -109,5 +120,22 @@ final readonly class EloquentUserRepository implements UserRepositoryInterface
     public function revokeTokenById(User $user, int $tokenId): bool
     {
         return $user->tokens()->where('id', $tokenId)->delete() === 1;
+    }
+
+    // في EloquentUserRepository.php
+    public function updateRoleAtomically(int $userId, UserRole $role, CarbonImmutable $updatedAt): bool
+    {
+        if (! User::query()->where('id', $userId)->exists()) {
+            return false;
+        }
+
+        User::query()
+            ->where('id', $userId)
+            ->update([
+                'role' => $role->value,
+                'updated_at' => $updatedAt,
+            ]);
+
+        return true;
     }
 }

@@ -10,6 +10,7 @@ use App\DTOs\Profile\UpdateProfileData;
 use App\Exceptions\Domain\AccountSuspendedException;
 use App\Exceptions\Domain\BusinessRuleViolationException;
 use App\Models\User;
+use App\DTOs\Profile\UserPreferencesData;
 use App\Repositories\Contracts\AuditLogRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use Carbon\CarbonImmutable;
@@ -31,7 +32,16 @@ final readonly class UpdateProfileService
         if ($current === null || $current->isSuspended()) {
             throw AccountSuspendedException::create();
         }
+        $currentPrefs = UserPreferencesData::fromNullableArray($current->preferences_json)?->toArray();
 
+        $targetName = $data->name ?? $current->name;
+        $targetPrefs = $data->hasPreferencesKey
+            ? $data->preferences?->toArray()
+            : $currentPrefs;
+
+        if ($targetName === $current->name && $targetPrefs === $currentPrefs) {
+            return $current;
+        }
         $targetName = $data->name ?? $current->name;
         $targetPrefs = $data->hasPreferencesKey
             ? $data->preferences?->toArray()

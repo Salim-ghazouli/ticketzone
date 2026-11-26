@@ -43,9 +43,9 @@ return new class extends Migration
             $table->string('phone', 25);
             $table->char('code_hash', 64);
             $table->unsignedTinyInteger('attempts')->default(0);
-            $table->timestamp('expires_at');
-            $table->timestamp('verified_at')->nullable();
-            $table->timestamp('created_at')->useCurrent();
+            $table->dateTime('expires_at');
+            $table->dateTime('verified_at')->nullable();
+            $table->dateTime('created_at')->useCurrent();
 
             $table->index(['phone', 'expires_at'], 'idx_otp_phone_expires');
         });

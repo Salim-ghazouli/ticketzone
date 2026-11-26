@@ -29,5 +29,22 @@ final class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(CategoryRepositoryInterface::class, EloquentCategoryRepository::class);
         $this->app->bind(EventRepositoryInterface::class, EloquentEventRepository::class);
         $this->app->bind(SmsSenderInterface::class, LogRedactedMockSmsSender::class);
+        $this->app->bind(
+            \App\Repositories\Contracts\VenueLayoutRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentVenueLayoutRepository::class,
+        );
+        $this->app->bind(
+            \App\Repositories\Contracts\OrganizerEventRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentOrganizerEventRepository::class,
+        );
+        // داخل register() في app/Providers/RepositoryServiceProvider.php
+        $this->app->bind(
+            \App\Repositories\Contracts\SeatHoldRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentSeatHoldRepository::class,
+        );
+        $this->app->bind(
+            \App\Repositories\Contracts\OrderRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentOrderRepository::class,
+        );
     }
 }

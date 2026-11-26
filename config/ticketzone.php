@@ -4,6 +4,11 @@
 declare(strict_types=1);
 
 return [
+    'organizer' => [
+        'seat_insert_chunk_size' => 500,
+        'default_tickets_per_page' => 20,
+        'max_tickets_per_page' => 100,
+    ],
     'otp' => [
         'length' => 6,
         'ttl_minutes' => (int) env('OTP_TTL_MINUTES', 5),
@@ -24,6 +29,8 @@ return [
     ],
     'booking' => [
         'hold_ttl_minutes' => (int) env('BOOKING_HOLD_TTL_MINUTES', 10),
+        'platform_fee_rate' => (string) env('PLATFORM_FEE_RATE', '0.10'),
+        'expired_release_chunk_size' => 200,
     ],
     'waitlist' => [
         'offer_ttl_minutes' => (int) env('WAITLIST_OFFER_TTL_MINUTES', 15),

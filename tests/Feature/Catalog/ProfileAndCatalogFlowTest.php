@@ -165,3 +165,14 @@ it('shows event details with BCMath resale price caps, counts lazy-expired holds
         ->assertNotFound()
         ->assertJsonPath('error.code', 'EVENT_NOT_FOUND');
 });
+it('lists available event categories for catalog filtering (UC-C07)', function (): void {
+    Category::factory()->create(['name' => 'Music', 'slug' => 'music']);
+    Category::factory()->create(['name' => 'Theater', 'slug' => 'theater']);
+
+    $response = $this->getJson('/api/v1/categories');
+
+    $response->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonFragment(['slug' => 'music'])
+        ->assertJsonFragment(['slug' => 'theater']);
+});

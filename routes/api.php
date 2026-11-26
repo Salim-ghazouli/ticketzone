@@ -3,6 +3,10 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Organizer\CreateEventController;
+use App\Http\Controllers\Organizer\EventDashboardController;
+use App\Http\Controllers\Organizer\ListEventTicketsController;
+use App\Http\Controllers\Organizer\PublishEventController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterCustomerController;
@@ -13,7 +17,13 @@ use App\Http\Controllers\Catalog\ListEventsController;
 use App\Http\Controllers\Catalog\ShowEventController;
 use App\Http\Controllers\Profile\ShowProfileController;
 use App\Http\Controllers\Profile\UpdateProfileController;
+use App\Http\Controllers\Admin\UpdateUserRoleController;
+use App\Http\Controllers\Admin\AdminCategoryController;
+use App\Http\Controllers\Admin\AdminVenueController;
+use App\Http\Controllers\Booking\ShowEventSeatMapController;
+use App\Http\Controllers\Booking\HoldSeatsController;
 use Illuminate\Support\Facades\Route;
+
 
 Route::prefix('v1')->group(static function (): void {
     Route::prefix('auth')->group(static function (): void {
@@ -40,5 +50,51 @@ Route::prefix('v1')->group(static function (): void {
         Route::get('/events/{eventId}', ShowEventController::class)
             ->whereNumber('eventId')
             ->name('catalog.events.show');
+    });
+
+    // داخل routes/api.php (تحت Route::prefix('v1'))
+    Route::prefix('organizer')
+        ->middleware(['auth:sanctum', 'role:organizer,admin'])
+        ->group(static function (): void {
+            Route::post('/events', CreateEventController::class)
+                ->name('organizer.events.store');
+            Route::post('/events/{eventId}/publish', PublishEventController::class)
+                ->whereNumber('eventId')
+                ->name('organizer.events.publish');
+            Route::get('/events/{eventId}/dashboard', EventDashboardController::class)
+                ->whereNumber('eventId')
+                ->name('organizer.events.dashboard');
+            Route::get('/events/{eventId}/tickets', ListEventTicketsController::class)
+                ->whereNumber('eventId')
+                ->name('organizer.events.tickets');
+        });
+
+    Route::prefix('admin')
+        ->middleware(['auth:sanctum', 'role:admin'])
+        ->group(function (): void {
+            Route::patch('/users/{userId}/role', UpdateUserRoleController::class)->whereNumber('userId');
+
+            // Categories CRUD
+            Route::post('/categories', [AdminCategoryController::class, 'store']);
+            Route::patch('/categories/{categoryId}', [AdminCategoryController::class, 'update'])->whereNumber('categoryId');
+            Route::delete('/categories/{categoryId}', [AdminCategoryController::class, 'destroy'])->whereNumber('categoryId');
+
+            // Venues CRUD
+            Route::post('/venues', [AdminVenueController::class, 'store']);
+            Route::patch('/venues/{venueId}', [AdminVenueController::class, 'update'])->whereNumber('venueId');
+            Route::delete('/venues/{venueId}', [AdminVenueController::class, 'destroy'])->whereNumber('venueId');
+        });
+
+    // داخل routes/api.php (تحت Route::prefix('v1'))
+    Route::middleware('throttle:60,1')->group(static function (): void {
+        Route::get('/events/{eventId}/seats', ShowEventSeatMapController::class)
+            ->whereNumber('eventId')
+            ->name('booking.seats.map');
+    });
+
+    Route::middleware(['auth:sanctum', 'throttle:seat-hold'])->group(static function (): void {
+        Route::post('/events/{eventId}/holds',HoldSeatsController::class)
+            ->whereNumber('eventId')
+            ->name('booking.seats.hold');
     });
 });

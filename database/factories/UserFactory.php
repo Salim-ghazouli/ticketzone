@@ -38,14 +38,14 @@ final class UserFactory extends Factory
 
     public function unverified(): self
     {
-        return $this->state(static fn(): array => [
+        return $this->state(fn(): array => [
             'phone_verified_at' => null,
         ]);
     }
 
     public function suspended(): self
     {
-        return $this->state(static fn(): array => [
+        return $this->state(fn(): array => [
             'status' => UserStatus::Suspended,
         ]);
     }

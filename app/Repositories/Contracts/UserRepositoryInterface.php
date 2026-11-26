@@ -42,4 +42,6 @@ interface UserRepositoryInterface
     public function issueAccessToken(User $user, string $deviceName, CarbonImmutable $expiresAt): string;
 
     public function revokeTokenById(User $user, int $tokenId): bool;
+
+    public function updateRoleAtomically(int $userId, UserRole $role, CarbonImmutable $updatedAt): bool;
 }

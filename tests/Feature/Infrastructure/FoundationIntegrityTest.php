@@ -67,7 +67,7 @@ it('enforces F-01 composite foreign key by rejecting mismatched venue and layout
         'updated_at' => now(),
     ]);
 
-    expect(static fn() => DB::table('events')->insert([
+    expect(fn() => DB::table('events')->insert([
         'organizer_user_id' => $ownerId,
         'venue_id' => $venueA,
         'venue_layout_id' => $layoutBelongingToVenueB,

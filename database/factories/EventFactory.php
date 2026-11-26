@@ -60,7 +60,7 @@ final class EventFactory extends Factory
 
     public function draft(): self
     {
-        return $this->state(static fn(): array => [
+        return $this->state(fn(): array => [
             'status' => EventStatus::Draft,
             'venue_layout_id' => null,
             'layout_snapshot_json' => null,

@@ -25,7 +25,7 @@ final class EventDetailResource extends JsonResource
         $markup = (string) $event->max_resale_markup_ratio;
 
         $tiers = $event->ticketTiers->map(
-            static fn(EventTicketTier $tier): EventTicketTierResource => new EventTicketTierResource(
+             fn(EventTicketTier $tier): EventTicketTierResource => new EventTicketTierResource(
                 tier: $tier,
                 eventMarkupRatio: $markup,
                 resaleAllowed: $event->resale_allowed,

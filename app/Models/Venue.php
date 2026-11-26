@@ -22,6 +22,7 @@ final class Venue extends Model
         'owner_user_id',
         'name',
         'city',
+        'address',
         'total_capacity',
     ];
 
