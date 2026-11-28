@@ -93,8 +93,37 @@ Route::prefix('v1')->group(static function (): void {
     });
 
     Route::middleware(['auth:sanctum', 'throttle:seat-hold'])->group(static function (): void {
-        Route::post('/events/{eventId}/holds',HoldSeatsController::class)
+        Route::post('/events/{eventId}/holds', HoldSeatsController::class)
             ->whereNumber('eventId')
             ->name('booking.seats.hold');
     });
+
+    // داخل routes/api.php (تحت Route::prefix('v1'))
+    Route::middleware(['auth:sanctum', 'throttle:checkout'])->group(static function (): void {
+        Route::post('/orders/{orderId}/checkout', \App\Http\Controllers\Payment\CheckoutOrderController::class)
+            ->whereNumber('orderId')
+            ->name('orders.checkout');
+    });
+
+    Route::middleware('auth:sanctum')->group(static function (): void {
+        Route::get('/orders', \App\Http\Controllers\Payment\ListCustomerOrdersController::class)
+            ->name('orders.index');
+        Route::get('/orders/{orderId}', \App\Http\Controllers\Payment\ShowCustomerOrderController::class)
+            ->whereNumber('orderId')
+            ->name('orders.show');
+        Route::get('/tickets', \App\Http\Controllers\Ticket\ListCustomerTicketsController::class)
+            ->name('tickets.index');
+        Route::get('/tickets/{ticketId}', \App\Http\Controllers\Ticket\ShowCustomerTicketController::class)
+            ->whereUuid('ticketId')
+            ->name('tickets.show');
+    });
+    Route::post('/webhooks/stripe', \App\Http\Controllers\Payment\StripeWebhookController::class)
+    ->name('webhooks.stripe');
+
+    Route::prefix('agent')
+        ->middleware(['auth:sanctum', 'role:payment_agent,admin'])
+        ->group(static function (): void {
+            Route::post('/vouchers/{voucherCode}/confirm', \App\Http\Controllers\Payment\ConfirmVoucherController::class)
+                ->name('agent.vouchers.confirm');
+        });
 });

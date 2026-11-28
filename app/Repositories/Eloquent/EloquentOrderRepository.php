@@ -32,7 +32,7 @@ final readonly class EloquentOrderRepository implements OrderRepositoryInterface
                 'created_at',
             ])
             ->with([
-                'items' => static fn (Relation $q) => $q->select([
+                'items' => static fn(Relation $q) => $q->select([
                     'id',
                     'order_id',
                     'event_seat_id',
@@ -113,5 +113,119 @@ final readonly class EloquentOrderRepository implements OrderRepositoryInterface
                 $limit,
             ],
         );
+    }
+    // أضف تنفيذها في app/Repositories/Eloquent/EloquentOrderRepository.php:
+    public function findByIdWithItemsForUpdate(int $orderId): ?Order
+    {
+        return Order::query()
+            ->select([
+                'id',
+                'buyer_user_id',
+                'event_id',
+                'order_type',
+                'status',
+                'currency',
+                'total_amount',
+                'platform_fee',
+                'idempotency_key',
+                'hold_token',
+                'expires_at',
+                'created_at',
+            ])
+            ->with([
+                'items:id,order_id,event_seat_id,recipient_user_id,unit_price',
+                'event:id,organizer_user_id,title,starts_at',
+            ])
+            ->where('id', $orderId)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function markAwaitingVoucherAtomically(int $orderId, CarbonImmutable $newExpiresAt, CarbonImmutable $now): bool
+    {
+        $affected = Order::query()
+            ->where('id', $orderId)
+            ->where('status', OrderStatus::Pending->value)
+            ->where('expires_at', '>=', $now)
+            ->update([
+                'status' => OrderStatus::AwaitingVoucher->value,
+                'expires_at' => $newExpiresAt,
+                'updated_at' => $now,
+            ]);
+
+        return $affected === 1;
+    }
+
+    public function markPaidAtomically(int $orderId, CarbonImmutable $now): bool
+    {
+        $affected = Order::query()
+            ->where('id', $orderId)
+            ->whereIn('status', [OrderStatus::Pending->value, OrderStatus::AwaitingVoucher->value])
+            ->update([
+                'status' => OrderStatus::Paid->value,
+                'updated_at' => $now,
+            ]);
+
+        return $affected === 1;
+    }
+
+    public function markRefundedOrExpiredAtomically(int $orderId, OrderStatus $targetStatus, CarbonImmutable $now): bool
+    {
+        $affected = Order::query()
+            ->where('id', $orderId)
+            ->whereIn('status', [OrderStatus::Pending->value, OrderStatus::AwaitingVoucher->value, OrderStatus::Paid->value])
+            ->update([
+                'status' => $targetStatus->value,
+                'updated_at' => $now,
+            ]);
+
+        return $affected === 1;
+    }
+
+    public function paginateBuyerOrders(int $buyerUserId, int $perPage): \Illuminate\Contracts\Pagination\LengthAwarePaginator
+    {
+        return Order::query()
+            ->select([
+                'id',
+                'buyer_user_id',
+                'event_id',
+                'order_type',
+                'status',
+                'currency',
+                'total_amount',
+                'platform_fee',
+                'expires_at',
+                'created_at',
+            ])
+            ->with([
+                'event:id,title,starts_at',
+                'items:id,order_id,event_seat_id,unit_price',
+            ])
+            ->where('buyer_user_id', $buyerUserId)
+            ->orderByDesc('created_at')
+            ->paginate($perPage);
+    }
+
+    public function findBuyerOrderDetail(int $orderId): ?Order
+    {
+        return Order::query()
+            ->select([
+                'id',
+                'buyer_user_id',
+                'event_id',
+                'order_type',
+                'status',
+                'currency',
+                'total_amount',
+                'platform_fee',
+                'expires_at',
+                'created_at',
+            ])
+            ->with([
+                'event:id,title,starts_at,doors_open_at',
+                'items:id,order_id,event_seat_id,unit_price',
+            ])
+            ->where('id', $orderId)
+            ->first();
     }
 }

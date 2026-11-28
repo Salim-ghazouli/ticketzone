@@ -12,3 +12,7 @@ Artisan::command('inspire', function () {
 Schedule::job(new ReleaseExpiredHoldsJob())
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::job(new \App\Jobs\Payment\PaymentReconciliationJob())
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories\Contracts;
+
+use App\Models\Ticket;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+
+interface TicketRepositoryInterface
+{
+    public function ensureActiveSigningKey(string $kid, string $publicKeyBase64): void;
+
+    /**
+     * @param list<array{id: string, event_id: int, event_seat_id: int, owner_user_id: int, current_order_id: int, assigned_gate: string, kid: string, qr_signature: string}> $ticketRows
+     */
+    public function createTicketsWithInitialHistory(array $ticketRows, CarbonImmutable $now): void;
+
+    /**
+     * @return Collection<int, Ticket>
+     */
+    public function getTicketsForOrder(int $orderId): Collection;
+
+    /**
+     * @return LengthAwarePaginator<int, object>
+     */
+    public function paginateForOwner(int $ownerUserId, int $perPage): LengthAwarePaginator;
+
+    public function findDetailById(string $ticketId): ?object;
+}

@@ -154,4 +154,70 @@ final readonly class EloquentSeatHoldRepository implements SeatHoldRepositoryInt
             ],
         );
     }
+    public function extendHoldExpirationAtomically(
+        int $eventId,
+        array $eventSeatIds,
+        int $userId,
+        string $holdToken,
+        CarbonImmutable $newExpiresAt,
+        CarbonImmutable $now,
+    ): int {
+        return DB::table('event_seats')
+            ->where('event_id', $eventId)
+            ->whereIn('id', $eventSeatIds)
+            ->where('status', EventSeatStatus::Held->value)
+            ->where('held_by_user_id', $userId)
+            ->where('hold_token', $holdToken)
+            ->where('hold_expires_at', '>=', $now)
+            ->update([
+                'hold_expires_at' => $newExpiresAt,
+                'version' => DB::raw('version + 1'),
+                'updated_at' => $now,
+            ]);
+    }
+
+    public function markSeatsSoldAtomically(
+        int $eventId,
+        array $eventSeatIds,
+        int $userId,
+        string $holdToken,
+        CarbonImmutable $now,
+    ): int {
+        // Must clear hold columns to NULL in the same UPDATE to satisfy MySQL CHECK & Trigger
+        return DB::table('event_seats')
+            ->where('event_id', $eventId)
+            ->whereIn('id', $eventSeatIds)
+            ->where('status', EventSeatStatus::Held->value)
+            ->where('held_by_user_id', $userId)
+            ->where('hold_token', $holdToken)
+            ->where('hold_expires_at', '>=', $now)
+            ->update([
+                'status' => EventSeatStatus::Sold->value,
+                'held_by_user_id' => null,
+                'hold_token' => null,
+                'hold_expires_at' => null,
+                'version' => DB::raw('version + 1'),
+                'updated_at' => $now,
+            ]);
+    }
+
+    /**
+     * @param list<int> $eventSeatIds
+     * @return array<int, string>
+     */
+    public function getAssignedGatesForSeats(array $eventSeatIds): array
+    {
+        $rows = DB::table('event_seats AS es')
+            ->join('event_ticket_tiers AS tt', 'tt.id', '=', 'es.tier_id')
+            ->select(['es.id', 'tt.assigned_gate'])
+            ->whereIn('es.id', $eventSeatIds)
+            ->get();
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(int) $row->id] = (string) $row->assigned_gate;
+        }
+
+        return $map;
+    }
 }

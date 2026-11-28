@@ -28,6 +28,32 @@ interface SeatHoldRepositoryInterface
         CarbonImmutable $now,
     ): bool;
 
+
+    // أضف هذه التواقيع في app/Repositories/Contracts/SeatHoldRepositoryInterface.php:
+    /** @param list<int> $eventSeatIds */
+    public function extendHoldExpirationAtomically(
+        int $eventId,
+        array $eventSeatIds,
+        int $userId,
+        string $holdToken,
+        CarbonImmutable $newExpiresAt,
+        CarbonImmutable $now,
+    ): int;
+
+    /** @param list<int> $eventSeatIds */
+    public function markSeatsSoldAtomically(
+        int $eventId,
+        array $eventSeatIds,
+        int $userId,
+        string $holdToken,
+        CarbonImmutable $now,
+    ): int;
+
+    /**
+     * @param list<int> $eventSeatIds
+     * @return array<int, string> Map of [event_seat_id => assigned_gate]
+     */
+    public function getAssignedGatesForSeats(array $eventSeatIds): array;
     /**
      * @param list<int> $eventSeatIds
      * @return Collection<int, object>

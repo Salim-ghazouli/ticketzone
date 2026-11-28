@@ -28,5 +28,17 @@ interface OrderRepositoryInterface
         array $items,
     ): Order;
 
+    public function findByIdWithItemsForUpdate(int $orderId): ?Order;
+
+    public function markAwaitingVoucherAtomically(int $orderId, CarbonImmutable $newExpiresAt, CarbonImmutable $now): bool;
+
+    public function markPaidAtomically(int $orderId, CarbonImmutable $now): bool;
+
+    public function markRefundedOrExpiredAtomically(int $orderId, \App\Enums\OrderStatus $targetStatus, CarbonImmutable $now): bool;
+
+    /** @return \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, Order> */
+    public function paginateBuyerOrders(int $buyerUserId, int $perPage): \Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+    public function findBuyerOrderDetail(int $orderId): ?Order;
     public function expirePendingOrdersBatch(CarbonImmutable $now, int $limit): int;
 }

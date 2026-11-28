@@ -35,4 +35,24 @@ return [
     'waitlist' => [
         'offer_ttl_minutes' => (int) env('WAITLIST_OFFER_TTL_MINUTES', 15),
     ],
+
+    'payment' => [
+        'voucher_ttl_minutes' => (int) env('PAYMENT_VOUCHER_TTL_MINUTES', 120),
+        'reconciliation_chunk_size' => 100,
+        'default_orders_per_page' => 15,
+        'max_orders_per_page' => 50,
+    ],
+    'signing' => [
+        'active_kid' => (string) env('TICKET_SIGNING_ACTIVE_KID', 'tz-key-2026-v1'),
+        'private_key_base64' => (string) env('TICKET_SIGNING_PRIVATE_KEY_BASE64', ''),
+        'public_key_base64' => (string) env('TICKET_SIGNING_PUBLIC_KEY_BASE64', ''),
+    ],
+    'stripe' => [
+        'base_url' => (string) env('STRIPE_BASE_URL', 'https://api.stripe.com/v1'),
+        'secret_key' => (string) env('STRIPE_SECRET_KEY', ''),
+        'webhook_secret' => (string) env('STRIPE_WEBHOOK_SECRET', ''),
+        'sandbox_currency' => strtolower((string) env('STRIPE_SANDBOX_CURRENCY', 'usd')),
+        'syp_to_usd_rate' => (string) env('STRIPE_SYP_TO_USD_RATE', '15000'),
+        'webhook_tolerance_seconds' => (int) env('STRIPE_WEBHOOK_TOLERANCE_SECONDS', 300),
+    ],
 ];
