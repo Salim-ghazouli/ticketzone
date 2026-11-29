@@ -129,4 +129,74 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
             ->where('tk.id', $ticketId)
             ->first();
     }
+    // أضف تنفيذها في app/Repositories/Eloquent/EloquentTicketRepository.php:
+    /**
+     * @return list<array{ticket_id: string, version: int, status: string, assigned_gate: string, kid: string}>
+     */
+    public function getManifestEntriesForEvent(int $eventId): array
+    {
+        $rows = DB::table('tickets')
+        ->select(['id', 'version', 'status', 'assigned_gate', 'kid'])
+        ->where('event_id', $eventId)
+            ->orderBy('id')
+            ->get();
+
+        $entries = [];
+        foreach ($rows as $row) {
+            $entries[] = [
+                'ticket_id' => (string) $row->id,
+                'version' => (int) $row->version,
+                'status' => (string) $row->status,
+                'assigned_gate' => (string) $row->assigned_gate,
+                'kid' => (string) $row->kid,
+            ];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @return list<array{kid: string, public_key: string, status: string}>
+     */
+    public function getVerifiableSigningKeys(): array
+    {
+        $rows = DB::table('signing_keys')
+        ->select(['kid', 'public_key', 'status'])
+        ->whereIn('status', ['active', 'grace'])
+        ->orderBy('kid')
+        ->get();
+
+        $keys = [];
+        foreach ($rows as $row) {
+            $keys[] = [
+                'kid' => (string) $row->kid,
+                'public_key' => (string) $row->public_key,
+                'status' => (string) $row->status,
+            ];
+        }
+
+        return $keys;
+    }
+
+    public function markUsedAtomically(
+        string $ticketId,
+        int $eventId,
+        int $expectedVersion,
+        CarbonImmutable $usedAt,
+        CarbonImmutable $now,
+    ): bool {
+        // Sets status='used' and used_at together to satisfy chk_tickets_used_timestamp
+        $affected = DB::table('tickets')
+        ->where('id', $ticketId)
+            ->where('event_id', $eventId)
+            ->where('version', $expectedVersion)
+            ->where('status', TicketStatus::Valid->value)
+            ->update([
+                'status' => TicketStatus::Used->value,
+                'used_at' => $usedAt,
+                'updated_at' => $now,
+            ]);
+
+        return $affected === 1;
+    }
 }

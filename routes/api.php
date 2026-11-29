@@ -118,12 +118,28 @@ Route::prefix('v1')->group(static function (): void {
             ->name('tickets.show');
     });
     Route::post('/webhooks/stripe', \App\Http\Controllers\Payment\StripeWebhookController::class)
-    ->name('webhooks.stripe');
+        ->name('webhooks.stripe');
 
     Route::prefix('agent')
         ->middleware(['auth:sanctum', 'role:payment_agent,admin'])
         ->group(static function (): void {
             Route::post('/vouchers/{voucherCode}/confirm', \App\Http\Controllers\Payment\ConfirmVoucherController::class)
                 ->name('agent.vouchers.confirm');
+        });
+
+    // داخل routes/api.php (تحت Route::prefix('v1'))
+    Route::prefix('gate')
+        ->middleware(['auth:sanctum', 'role:gate_staff,admin'])
+        ->group(static function (): void {
+            Route::post('/devices/register', \App\Http\Controllers\Gate\RegisterGateDeviceController::class)
+                ->name('gate.devices.register');
+            Route::post('/devices/{deviceId}/revoke', \App\Http\Controllers\Gate\RevokeGateDeviceController::class)
+                ->whereNumber('deviceId')
+                ->name('gate.devices.revoke');
+            Route::get('/events/{eventId}/manifest', \App\Http\Controllers\Gate\DownloadGateManifestController::class)
+                ->whereNumber('eventId')
+                ->name('gate.manifest.download');
+            Route::post('/scans/sync', \App\Http\Controllers\Gate\SyncGateScansController::class)
+                ->name('gate.scans.sync');
         });
 });

@@ -45,7 +45,6 @@ final class RepositoryServiceProvider extends ServiceProvider
             \App\Repositories\Contracts\OrderRepositoryInterface::class,
             \App\Repositories\Eloquent\EloquentOrderRepository::class,
         );
-        // داخل register() في app/Providers/RepositoryServiceProvider.php
         $this->app->bind(
             \App\Repositories\Contracts\PaymentRepositoryInterface::class,
             \App\Repositories\Eloquent\EloquentPaymentRepository::class,
@@ -57,6 +56,18 @@ final class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(
             \App\Repositories\Contracts\TicketRepositoryInterface::class,
             \App\Repositories\Eloquent\EloquentTicketRepository::class,
+        );
+        $this->app->bind(
+            \App\Repositories\Contracts\GateDeviceRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentGateDeviceRepository::class,
+        );
+        $this->app->bind(
+            \App\Repositories\Contracts\GateManifestRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentGateManifestRepository::class,
+        );
+        $this->app->bind(
+            \App\Repositories\Contracts\GateScanRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentGateScanRepository::class,
         );
     }
 }

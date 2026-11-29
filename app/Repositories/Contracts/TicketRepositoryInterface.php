@@ -29,4 +29,18 @@ interface TicketRepositoryInterface
     public function paginateForOwner(int $ownerUserId, int $perPage): LengthAwarePaginator;
 
     public function findDetailById(string $ticketId): ?object;
+    // أضف هذه التواقيع في app/Repositories/Contracts/TicketRepositoryInterface.php:
+    /** @return list<array{ticket_id: string, version: int, status: string, assigned_gate: string, kid: string}> */
+    public function getManifestEntriesForEvent(int $eventId): array;
+
+    /** @return list<array{kid: string, public_key: string, status: string}> */
+    public function getVerifiableSigningKeys(): array;
+
+    public function markUsedAtomically(
+        string $ticketId,
+        int $eventId,
+        int $expectedVersion,
+        CarbonImmutable $usedAt,
+        CarbonImmutable $now,
+    ): bool;
 }

@@ -55,4 +55,11 @@ return [
         'syp_to_usd_rate' => (string) env('STRIPE_SYP_TO_USD_RATE', '15000'),
         'webhook_tolerance_seconds' => (int) env('STRIPE_WEBHOOK_TOLERANCE_SECONDS', 300),
     ],
+
+    'gate' => [
+        'max_clock_drift_ms' => (int) env('GATE_MAX_CLOCK_DRIFT_MS', 300000), // 5 minutes
+        'max_sync_batch_size' => 500,
+        'manifest_disk' => (string) env('GATE_MANIFEST_DISK', 'local'),
+        'manifest_directory' => 'manifests',
+    ],
 ];
