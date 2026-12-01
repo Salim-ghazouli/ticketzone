@@ -69,5 +69,9 @@ final class RepositoryServiceProvider extends ServiceProvider
             \App\Repositories\Contracts\GateScanRepositoryInterface::class,
             \App\Repositories\Eloquent\EloquentGateScanRepository::class,
         );
+        $this->app->bind(
+            \App\Repositories\Contracts\EventGateStaffRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentEventGateStaffRepository::class,
+        );
     }
 }

@@ -1,10 +1,10 @@
 <?php
-// tests/Feature/Gate/GateScannerAndSyncFlowTest.php
 
 declare(strict_types=1);
 
 use App\Enums\UserRole;
 use App\Models\Event;
+use App\Models\EventGateStaff;
 use App\Models\EventTicketTier;
 use App\Models\User;
 use App\Services\Ticket\TicketQrSigner;
@@ -71,6 +71,19 @@ it('registers gate device, downloads Ed25519-signed manifest, syncs scans idempo
     [$event, $ticketId] = seedIssuedTicketForGateTests();
     $staffA = User::factory()->create(['role' => UserRole::GateStaff]);
     $staffB = User::factory()->create(['role' => UserRole::GateStaff]);
+
+    EventGateStaff::query()->create([
+        'event_id' => $event->id,
+        'staff_user_id' => $staffA->id,
+        'assigned_by_user_id' => $event->organizer_user_id,
+        'assigned_gate' => 'Gate-A',
+    ]);
+    EventGateStaff::query()->create([
+        'event_id' => $event->id,
+        'staff_user_id' => $staffB->id,
+        'assigned_by_user_id' => $event->organizer_user_id,
+        'assigned_gate' => 'Gate-B',
+    ]);
 
     // 1. UC-G01: Rejects excessive clock drift (> 5 min)
     Sanctum::actingAs($staffA);

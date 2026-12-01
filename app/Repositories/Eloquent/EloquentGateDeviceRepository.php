@@ -23,7 +23,17 @@ final readonly class EloquentGateDeviceRepository implements GateDeviceRepositor
         'created_at',
         'updated_at',
     ];
-
+    public function revokeAllActiveForStaffOnEvent(int $eventId, int $staffUserId, CarbonImmutable $now): int
+    {
+        return GateDevice::query()
+            ->where('event_id', $eventId)
+            ->where('staff_user_id', $staffUserId)
+            ->where('status', GateDeviceStatus::Active->value)
+            ->update([
+                'status' => GateDeviceStatus::Revoked->value,
+                'updated_at' => $now,
+            ]);
+    }
     public function createDevice(
         int $eventId,
         int $staffUserId,

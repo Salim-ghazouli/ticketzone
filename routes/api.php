@@ -142,4 +142,31 @@ Route::prefix('v1')->group(static function (): void {
             Route::post('/scans/sync', \App\Http\Controllers\Gate\SyncGateScansController::class)
                 ->name('gate.scans.sync');
         });
+    Route::get('/events/{eventId}/seats/suggest', \App\Http\Controllers\Booking\SuggestBestSeatsController::class)
+        ->whereNumber('eventId')
+        ->name('booking.seats.suggest');
+    Route::middleware('auth:sanctum')->group(static function (): void {
+        Route::patch(
+            '/organizer/events/{eventId}/anti-orphan',
+            \App\Http\Controllers\Organizer\ToggleEventAntiOrphanController::class,
+        )
+            ->whereNumber('eventId')
+            ->name('organizer.events.anti-orphan');
+    });
+
+    Route::prefix('organizer/events/{eventId}/gate-staff')
+        ->middleware('auth:sanctum')
+        ->whereNumber('eventId')
+        ->group(static function (): void {
+            Route::get('/', \App\Http\Controllers\Gate\ListEventGateStaffController::class)
+                ->name('organizer.events.gate-staff.index');
+            Route::post('/', \App\Http\Controllers\Gate\AssignEventGateStaffController::class)
+                ->name('organizer.events.gate-staff.store');
+            Route::delete('/{staffUserId}', \App\Http\Controllers\Gate\RemoveEventGateStaffController::class)
+                ->whereNumber('staffUserId')
+                ->name('organizer.events.gate-staff.destroy');
+                Route::get('/candidates', \App\Http\Controllers\Gate\SearchGateStaffCandidatesController::class)
+                    ->name('organizer.events.gate-staff.candidates');
+        });
+
 });

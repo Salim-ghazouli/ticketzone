@@ -27,22 +27,27 @@ final class RegisterGateDeviceRequest extends FormRequest
     {
         return [
             'event_id' => ['required', 'integer', 'min:1'],
-            'assigned_gate' => ['required', 'string', 'min:1', 'max:40'],
+            'assigned_gate' => ['sometimes', 'nullable', 'string', 'min:1', 'max:40'],
             'device_timestamp' => ['required', 'date'],
         ];
     }
 
     public function toDto(): RegisterGateDeviceData
     {
-        /** @var array{event_id: int|string, assigned_gate: string, device_timestamp: string} $v */
+        /** @var array{event_id: int|string, assigned_gate?: string|null, device_timestamp: string} $v */
         $v = $this->validated();
         /** @var User $user */
         $user = $this->user();
 
+        $gate = isset($v['assigned_gate']) && trim($v['assigned_gate']) !== ''
+            ? trim($v['assigned_gate'])
+            : null;
+
         return new RegisterGateDeviceData(
             eventId: (int) $v['event_id'],
             staffUserId: (int) $user->id,
-            assignedGate: trim($v['assigned_gate']),
+            actorRole: $user->role,
+            assignedGate: $gate,
             deviceTimestamp: CarbonImmutable::parse($v['device_timestamp'])->utc(),
             ipAddress: $this->ip(),
         );

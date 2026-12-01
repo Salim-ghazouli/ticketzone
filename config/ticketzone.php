@@ -62,4 +62,12 @@ return [
         'manifest_disk' => (string) env('GATE_MANIFEST_DISK', 'local'),
         'manifest_directory' => 'manifests',
     ],
+
+    'booking' => [
+        'hold_ttl_minutes' => (int) env('BOOKING_HOLD_TTL_MINUTES', 10),
+        'platform_fee_rate' => (string) env('PLATFORM_FEE_RATE', '0.10'),
+        'expired_release_chunk_size' => 200,
+        'anti_orphan_enabled' => (bool) env('BOOKING_ANTI_ORPHAN_ENABLED', true),
+        'max_suggest_seats' => 10,
+    ],
 ];

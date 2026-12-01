@@ -29,8 +29,8 @@ final readonly class HoldSeatsService
         private OrderRepositoryInterface $orders,
         private AuditLogRepositoryInterface $auditLogs,
         private ConfigRepository $config,
-    ) {
-    }
+        private AntiOrphanSeatService $antiOrphan,
+    ) {}
 
     public function execute(HoldSeatsData $data): HoldOrderResultData
     {
@@ -42,7 +42,7 @@ final readonly class HoldSeatsService
 
         $event = $this->resolvePublishedEvent($data->eventId);
 
-        $order = DB::transaction(fn (): Order => $this->acquireSeatsAndCreateOrder($event, $data));
+        $order = DB::transaction(fn(): Order => $this->acquireSeatsAndCreateOrder($event, $data));
 
         return new HoldOrderResultData($order, wasIdempotentReplay: false);
     }
@@ -83,27 +83,7 @@ final readonly class HoldSeatsService
         return $event;
     }
 
-    private function acquireSeatsAndCreateOrder(Event $event, HoldSeatsData $data): Order
-    {
-        $now = CarbonImmutable::now('UTC');
-        $activeHolds = $this->seatHolds->countActiveHoldsForUser($event->id, $data->buyerUserId, $now);
 
-        if (($activeHolds + count($data->eventSeatIds)) > $event->max_holds_per_user) {
-            throw BusinessRuleViolationException::withCode(
-                'MAX_HOLDS_EXCEEDED',
-                sprintf('You can hold at most %d seats for this event.', $event->max_holds_per_user),
-                ['max_holds_per_user' => $event->max_holds_per_user],
-            );
-        }
-
-        $holdTtl = (int) $this->config->get('ticketzone.booking.hold_ttl_minutes', 10);
-        $expiresAt = $now->addMinutes($holdTtl);
-        $holdToken = Str::random(48);
-
-        $this->lockRequestedSeats($event->id, $data, $holdToken, $expiresAt, $now);
-
-        return $this->persistOrderAndAudit($event->id, $data, $holdToken, $expiresAt);
-    }
 
     private function lockRequestedSeats(
         int $eventId,
@@ -174,5 +154,63 @@ final readonly class HoldSeatsService
         ));
 
         return $order;
+    }
+    private function acquireSeatsAndCreateOrder(Event $event, HoldSeatsData $data): Order
+    {
+        $now = CarbonImmutable::now('UTC');
+        $activeHolds = $this->seatHolds->countActiveHoldsForUser($event->id, $data->buyerUserId, $now);
+
+        if (($activeHolds + count($data->eventSeatIds)) > $event->max_holds_per_user) {
+            throw BusinessRuleViolationException::withCode(
+                'MAX_HOLDS_EXCEEDED',
+                sprintf('You can hold at most %d seats for this event.', $event->max_holds_per_user),
+                ['max_holds_per_user' => $event->max_holds_per_user],
+            );
+        }
+
+        $holdTtl = (int) $this->config->get('ticketzone.booking.hold_ttl_minutes', 10);
+        $expiresAt = $now->addMinutes($holdTtl);
+        $holdToken = Str::random(48);
+
+        $this->lockRequestedSeats($event->id, $data, $holdToken, $expiresAt, $now);
+
+        $antiOrphanEnabled = (bool) $this->config->get('ticketzone.booking.anti_orphan_enabled', true)
+            && (bool) $event->anti_orphan_enabled;
+
+        if ($antiOrphanEnabled) {
+            $this->validateAntiOrphanRule($event->id, $data->eventSeatIds, $now);
+        }
+
+        return $this->persistOrderAndAudit($event->id, $data, $holdToken, $expiresAt);
+    }
+    /**
+     * @param list<int> $requestedSeatIds
+     */
+    private function validateAntiOrphanRule(int $eventId, array $requestedSeatIds, CarbonImmutable $now): void
+    {
+        $rowSeats = $this->seatHolds->getSeatsInRowsForEventSeatIds($eventId, $requestedSeatIds);
+        $requestedLookup = array_flip($requestedSeatIds);
+        $grouped = [];
+
+        foreach ($rowSeats as $row) {
+            $expiresAt = $row->hold_expires_at !== null
+                ? CarbonImmutable::parse((string) $row->hold_expires_at, 'UTC')
+                : null;
+
+            $isAvailable = isset($requestedLookup[(int) $row->event_seat_id])
+                || (string) $row->status === \App\Enums\EventSeatStatus::Available->value
+                || ((string) $row->status === \App\Enums\EventSeatStatus::Held->value
+                    && ($expiresAt === null || $expiresAt->lessThan($now)));
+
+            $key = $row->section_code . '::' . $row->row_label;
+            $grouped[$key][] = [
+                'event_seat_id' => (int) $row->event_seat_id,
+                'row_label' => (string) $row->row_label,
+                'seat_index_in_row' => (int) $row->seat_index_in_row,
+                'is_available' => $isAvailable,
+            ];
+        }
+
+        $this->antiOrphan->assertNoNewOrphanSeats($grouped, $requestedSeatIds);
     }
 }

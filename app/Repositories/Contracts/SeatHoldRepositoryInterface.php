@@ -61,4 +61,16 @@ interface SeatHoldRepositoryInterface
     public function getHeldSeatsWithPricing(int $eventId, array $eventSeatIds): Collection;
 
     public function releaseExpiredSeatsBatch(CarbonImmutable $now, int $limit): int;
+
+
+    /**
+     * @return Collection<int, object>
+     */
+    public function getAvailableSeatsForTier(int $eventId, int $tierId, CarbonImmutable $now): Collection;
+
+    /**
+     * @param list<int> $eventSeatIds
+     * @return Collection<int, object>
+     */
+    public function getSeatsInRowsForEventSeatIds(int $eventId, array $eventSeatIds): Collection;
 }

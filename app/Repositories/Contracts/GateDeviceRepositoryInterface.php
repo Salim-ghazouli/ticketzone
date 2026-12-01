@@ -16,7 +16,7 @@ interface GateDeviceRepositoryInterface
         string $deviceTokenHash,
         int $clockDriftMs,
     ): GateDevice;
-
+    public function revokeAllActiveForStaffOnEvent(int $eventId, int $staffUserId, CarbonImmutable $now): int;
     public function findById(int $deviceId): ?GateDevice;
 
     public function findActiveByEventAndTokenHash(int $eventId, string $tokenHash): ?GateDevice;

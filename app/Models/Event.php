@@ -36,6 +36,7 @@ final class Event extends Model
         'max_holds_per_user',
         'snapshot_schema_version',
         'layout_snapshot_json',
+        'anti_orphan_enabled',
     ];
 
     /**
@@ -93,6 +94,7 @@ final class Event extends Model
             'layout_snapshot_json' => 'array',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
+            'anti_orphan_enabled' => 'boolean',
         ];
     }
 }

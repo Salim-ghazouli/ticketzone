@@ -26,6 +26,8 @@ final readonly class EloquentSeatHoldRepository implements SeatHoldRepositoryInt
                 'max_holds_per_user',
                 'snapshot_schema_version',
                 'layout_snapshot_json',
+                'anti_orphan_enabled',
+
             ])
             ->where('id', $eventId)
             ->whereIn('status', EventStatus::publiclyVisibleValues())
@@ -219,5 +221,87 @@ final readonly class EloquentSeatHoldRepository implements SeatHoldRepositoryInt
         }
 
         return $map;
+    }
+
+    /**
+     * @return Collection<int, object>
+     */
+    public function getAvailableSeatsForTier(int $eventId, int $tierId, CarbonImmutable $now): Collection
+    {
+        $nowStr = $now->format('Y-m-d H:i:s');
+
+        return DB::table('event_seats AS es')
+            ->join('seats AS s', 's.id', '=', 'es.seat_id')
+            ->join('event_ticket_tiers AS tt', 'tt.id', '=', 'es.tier_id')
+            ->select([
+                'es.id AS event_seat_id',
+                'es.tier_id',
+                'tt.name AS tier_name',
+                'tt.currency',
+                'es.price',
+                's.section_code',
+                'es.row_label',
+                'es.seat_index_in_row',
+                's.seat_number',
+                's.x_coord',
+                's.y_coord',
+                's.quality_score',
+            ])
+            ->where('es.event_id', $eventId)
+            ->where('es.tier_id', $tierId)
+            ->where(static function ($q) use ($nowStr): void {
+                $q->where('es.status', EventSeatStatus::Available->value)
+                    ->orWhere(static function ($sub) use ($nowStr): void {
+                        $sub->where('es.status', EventSeatStatus::Held->value)
+                            ->where('es.hold_expires_at', '<', $nowStr);
+                    });
+            })
+            ->orderBy('s.section_code')
+            ->orderBy('es.row_label')
+            ->orderBy('es.seat_index_in_row')
+            ->get();
+    }
+
+    /**
+     * @param list<int> $eventSeatIds
+     * @return Collection<int, object>
+     */
+    public function getSeatsInRowsForEventSeatIds(int $eventId, array $eventSeatIds): Collection
+    {
+        $targetRows = DB::table('event_seats AS es')
+            ->join('seats AS s', 's.id', '=', 'es.seat_id')
+            ->select(['s.section_code', 'es.row_label'])
+            ->where('es.event_id', $eventId)
+            ->whereIn('es.id', $eventSeatIds)
+            ->distinct()
+            ->get();
+
+        if ($targetRows->isEmpty()) {
+            return new Collection();
+        }
+
+        return DB::table('event_seats AS es')
+            ->join('seats AS s', 's.id', '=', 'es.seat_id')
+            ->select([
+                'es.id AS event_seat_id',
+                's.section_code',
+                'es.row_label',
+                'es.seat_index_in_row',
+                'es.status',
+                'es.hold_expires_at',
+            ])
+            ->where('es.event_id', $eventId)
+            ->where(static function ($q) use ($targetRows): void {
+                foreach ($targetRows as $pair) {
+                    $q->orWhere(static function ($sub) use ($pair): void {
+                        $sub->where('s.section_code', (string) $pair->section_code)
+                            ->where('es.row_label', (string) $pair->row_label);
+                    });
+                }
+            })
+            ->orderBy('s.section_code')
+            ->orderBy('es.row_label')
+            ->orderBy('es.seat_index_in_row')
+            ->get();
     }
 }
