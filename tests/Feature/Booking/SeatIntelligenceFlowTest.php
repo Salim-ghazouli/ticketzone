@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use App\Enums\UserRole;
 
 it('suggests highest quality contiguous seats that avoid creating orphans and enforces UC-C15 during hold', function (): void {
     $event = Event::factory()->create(['max_holds_per_user' => 6]);
@@ -78,7 +79,7 @@ it('suggests highest quality contiguous seats that avoid creating orphans and en
         ])->assertCreated();
 });
 it('allows organizer to disable anti_orphan_enabled per event so center seats are suggested and holdable', function (): void {
-    $organizer = User::factory()->create();
+    $organizer = User::factory()->create(['role' => UserRole::Organizer]);
     $otherUser = User::factory()->create();
     $event = Event::factory()->create([
         'organizer_user_id' => $organizer->id,

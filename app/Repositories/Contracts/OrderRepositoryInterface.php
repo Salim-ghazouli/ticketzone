@@ -27,7 +27,18 @@ interface OrderRepositoryInterface
         CarbonImmutable $expiresAt,
         array $items,
     ): Order;
-
+    // أضف هذا التوقيع في app/Repositories/Contracts/OrderRepositoryInterface.php:
+    public function createPaidResaleOrderWithItem(
+        int $buyerUserId,
+        int $eventId,
+        int $eventSeatId,
+        int $resaleListingId,
+        string $currency,
+        string $askingPrice,
+        string $platformFee,
+        string $idempotencyKey,
+        CarbonImmutable $now,
+    ): Order;
     public function findByIdWithItemsForUpdate(int $orderId): ?Order;
 
     public function markAwaitingVoucherAtomically(int $orderId, CarbonImmutable $newExpiresAt, CarbonImmutable $now): bool;

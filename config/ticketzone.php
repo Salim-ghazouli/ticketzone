@@ -70,4 +70,20 @@ return [
         'anti_orphan_enabled' => (bool) env('BOOKING_ANTI_ORPHAN_ENABLED', true),
         'max_suggest_seats' => 10,
     ],
+
+    // config/ticketzone.php (أضف القسمين resale و notifications داخل المصفوفة المعادة)
+
+    'resale' => [
+        'platform_fee_rate' => (string) env('RESALE_PLATFORM_FEE_RATE', '0.05'),
+        'default_per_page' => 15,
+        'max_per_page' => 50,
+    ],
+    'waitlist' => [
+        'offer_ttl_minutes' => (int) env('WAITLIST_OFFER_TTL_MINUTES', 15),
+        'expire_batch_size' => 100,
+    ],
+    'notifications' => [
+        'outbox_batch_size' => 100,
+        'max_retries' => 3,
+    ],
 ];

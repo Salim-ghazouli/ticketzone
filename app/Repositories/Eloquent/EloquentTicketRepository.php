@@ -199,4 +199,93 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
 
         return $affected === 1;
     }
+    // أضف تنفيذها في app/Repositories/Eloquent/EloquentTicketRepository.php:
+    public function findTicketContextForResaleForUpdate(string $ticketId): ?object
+    {
+        return DB::table('tickets AS tk')
+        ->join('event_seats AS es', 'es.id', '=', 'tk.event_seat_id')
+        ->join('event_ticket_tiers AS tt', 'tt.id', '=', 'es.tier_id')
+        ->join('events AS e', 'e.id', '=', 'tk.event_id')
+        ->select([
+            'tk.id AS ticket_id',
+            'tk.event_id',
+            'tk.event_seat_id',
+            'tk.owner_user_id',
+            'tk.version',
+            'tk.status',
+            'es.tier_id',
+            'es.price AS original_price',
+            'tt.currency',
+            'tt.max_resale_price AS tier_max_resale_price',
+            'e.starts_at',
+            'e.resale_allowed',
+            'e.max_resale_markup_ratio',
+            'e.resale_cutoff_minutes',
+        ])
+            ->where('tk.id', $ticketId)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function transitionStatusAtomically(
+        string $ticketId,
+        TicketStatus $fromStatus,
+        TicketStatus $toStatus,
+        ?int $expectedOwnerUserId,
+        CarbonImmutable $now,
+    ): bool {
+        $affected = DB::table('tickets')
+        ->where('id', $ticketId)
+            ->where('status', $fromStatus->value)
+            ->when($expectedOwnerUserId !== null, static fn($q) => $q->where('owner_user_id', $expectedOwnerUserId))
+            ->update([
+                'status' => $toStatus->value,
+                'updated_at' => $now,
+            ]);
+
+        return $affected === 1;
+    }
+
+    public function transferOwnershipAtomically(
+        string $ticketId,
+        int $fromUserId,
+        int $toUserId,
+        int $orderId,
+        int $expectedCurrentVersion,
+        string $newKid,
+        string $newQrSignature,
+        CarbonImmutable $now,
+    ): bool {
+        $newVersion = $expectedCurrentVersion + 1;
+
+        $affected = DB::table('tickets')
+        ->where('id', $ticketId)
+            ->where('owner_user_id', $fromUserId)
+            ->where('version', $expectedCurrentVersion)
+            ->where('status', TicketStatus::PendingSale->value)
+            ->update([
+                'owner_user_id' => $toUserId,
+                'current_order_id' => $orderId,
+                'version' => $newVersion,
+                'status' => TicketStatus::Valid->value,
+                'kid' => $newKid,
+                'qr_signature' => $newQrSignature,
+                'updated_at' => $now,
+            ]);
+
+        if ($affected !== 1) {
+            return false;
+        }
+
+        DB::table('ticket_ownership_history')->insert([
+            'ticket_id' => $ticketId,
+            'from_user_id' => $fromUserId,
+            'to_user_id' => $toUserId,
+            'order_id' => $orderId,
+            'new_version' => $newVersion,
+            'transferred_at' => $now,
+        ]);
+
+        return true;
+    }
 }

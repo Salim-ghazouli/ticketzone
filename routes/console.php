@@ -16,3 +16,12 @@ Schedule::job(new ReleaseExpiredHoldsJob())
 Schedule::job(new \App\Jobs\Payment\PaymentReconciliationJob())
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+// أضف داخل routes/console.php
+\Illuminate\Support\Facades\Schedule::job(new \App\Jobs\Waitlist\ExpireWaitlistOffersJob())
+    ->everyMinute()
+    ->withoutOverlapping();
+
+\Illuminate\Support\Facades\Schedule::job(new \App\Jobs\Notifications\ProcessNotificationOutboxJob())
+    ->everyMinute()
+    ->withoutOverlapping();

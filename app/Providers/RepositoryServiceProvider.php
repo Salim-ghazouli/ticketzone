@@ -73,5 +73,18 @@ final class RepositoryServiceProvider extends ServiceProvider
             \App\Repositories\Contracts\EventGateStaffRepositoryInterface::class,
             \App\Repositories\Eloquent\EloquentEventGateStaffRepository::class,
         );
+        // داخل register() في app/Providers/RepositoryServiceProvider.php
+        $this->app->bind(
+            \App\Repositories\Contracts\ResaleListingRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentResaleListingRepository::class,
+        );
+        $this->app->bind(
+            \App\Repositories\Contracts\WaitlistRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentWaitlistRepository::class,
+        );
+        $this->app->bind(
+            \App\Repositories\Contracts\NotificationOutboxRepositoryInterface::class,
+            \App\Repositories\Eloquent\EloquentNotificationOutboxRepository::class,
+        );
     }
 }

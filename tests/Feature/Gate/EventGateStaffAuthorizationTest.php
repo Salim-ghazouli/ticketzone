@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 
+
 beforeEach(function (): void {
     Storage::fake('local');
     $kp = sodium_crypto_sign_keypair();
@@ -18,7 +19,7 @@ beforeEach(function (): void {
 });
 
 it('blocks unassigned gate_staff, enforces authoritative assigned_gate, and cascades device revocation on removal', function (): void {
-    $organizer = User::factory()->create();
+    $organizer = User::factory()->create(['role' => UserRole::Organizer]);
     $otherOrganizer = User::factory()->create();
     $staff = User::factory()->create(['role' => UserRole::GateStaff]);
     $customer = User::factory()->create();

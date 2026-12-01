@@ -228,4 +228,41 @@ final readonly class EloquentOrderRepository implements OrderRepositoryInterface
             ->where('id', $orderId)
             ->first();
     }
+    // أضف التنفيذ في app/Repositories/Eloquent/EloquentOrderRepository.php:
+    public function createPaidResaleOrderWithItem(
+        int $buyerUserId,
+        int $eventId,
+        int $eventSeatId,
+        int $resaleListingId,
+        string $currency,
+        string $askingPrice,
+        string $platformFee,
+        string $idempotencyKey,
+        CarbonImmutable $now,
+    ): Order {
+        $order = Order::query()->create([
+            'buyer_user_id' => $buyerUserId,
+            'event_id' => $eventId,
+            'order_type' => OrderType::Resale,
+            'status' => OrderStatus::Paid,
+            'currency' => $currency,
+            'total_amount' => $askingPrice,
+            'platform_fee' => $platformFee,
+            'idempotency_key' => $idempotencyKey,
+            'hold_token' => null,
+            'expires_at' => $now,
+        ]);
+
+        DB::table('order_items')->insert([
+            'order_id' => $order->id,
+            'event_seat_id' => $eventSeatId,
+            'resale_listing_id' => $resaleListingId,
+            'recipient_user_id' => null,
+            'unit_price' => $askingPrice,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $order;
+    }
 }

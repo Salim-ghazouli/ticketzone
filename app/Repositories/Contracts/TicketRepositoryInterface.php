@@ -43,4 +43,25 @@ interface TicketRepositoryInterface
         CarbonImmutable $usedAt,
         CarbonImmutable $now,
     ): bool;
+    // أضف هذه التواقيع في app/Repositories/Contracts/TicketRepositoryInterface.php:
+    public function findTicketContextForResaleForUpdate(string $ticketId): ?object;
+
+    public function transitionStatusAtomically(
+        string $ticketId,
+        \App\Enums\TicketStatus $fromStatus,
+        \App\Enums\TicketStatus $toStatus,
+        ?int $expectedOwnerUserId,
+        CarbonImmutable $now,
+    ): bool;
+
+    public function transferOwnershipAtomically(
+        string $ticketId,
+        int $fromUserId,
+        int $toUserId,
+        int $orderId,
+        int $expectedCurrentVersion,
+        string $newKid,
+        string $newQrSignature,
+        CarbonImmutable $now,
+    ): bool;
 }

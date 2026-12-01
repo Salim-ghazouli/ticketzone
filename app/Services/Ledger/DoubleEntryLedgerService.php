@@ -16,8 +16,7 @@ final readonly class DoubleEntryLedgerService
 {
     public function __construct(
         private LedgerRepositoryInterface $ledger,
-    ) {
-    }
+    ) {}
 
     public function recordPrimarySale(
         int $orderId,
@@ -122,6 +121,51 @@ final readonly class DoubleEntryLedgerService
 
         if (bccomp($debits, $credits, 2) !== 0 || bccomp($debits, '0.00', 2) <= 0) {
             throw UnbalancedLedgerException::mismatch($debits, $credits);
+        }
+    }
+    // أضف هذه الدالة في app/Services/Ledger/DoubleEntryLedgerService.php:
+    public function recordResaleEscrowAndSettle(
+        int $orderId,
+        int $paymentId,
+        int $sellerUserId,
+        string $currency,
+        string $askingPrice,
+        string $platformFee,
+    ): void {
+        /** @var numeric-string $gross */
+        $gross = $askingPrice;
+        /** @var numeric-string $fee */
+        $fee = $platformFee;
+        $sellerNet = bcsub($gross, $fee, 2);
+
+        $gatewayAcc = $this->ledger->firstOrCreateAccountId(LedgerOwnerType::Gateway, null, LedgerAccountType::Gateway, $currency);
+        $escrowAcc = $this->ledger->firstOrCreateAccountId(LedgerOwnerType::System, null, LedgerAccountType::Escrow, $currency);
+        $sellerAcc = $this->ledger->firstOrCreateAccountId(LedgerOwnerType::User, $sellerUserId, LedgerAccountType::Seller, $currency);
+
+        // 1. Escrow Hold: Debit Gateway, Credit Escrow
+        $holdKey = 'ltx-escrow-hold-' . $paymentId;
+        if (! $this->ledger->transactionExistsByIdempotencyKey($holdKey)) {
+            $holdLines = [
+                new LedgerLineData($gatewayAcc, LedgerDirection::Debit, $gross),
+                new LedgerLineData($escrowAcc, LedgerDirection::Credit, $gross),
+            ];
+            $this->assertBalanced($holdLines);
+            $this->ledger->appendBalancedTransaction($orderId, $paymentId, null, LedgerTransactionType::EscrowHold, $holdKey, $holdLines);
+        }
+
+        // 2. Escrow Settlement: Debit Escrow, Credit Seller (net) + Credit Platform Revenue (fee)
+        $settleKey = 'ltx-resale-settle-' . $paymentId;
+        if (! $this->ledger->transactionExistsByIdempotencyKey($settleKey)) {
+            $settleLines = [new LedgerLineData($escrowAcc, LedgerDirection::Debit, $gross)];
+            if (bccomp($sellerNet, '0.00', 2) > 0) {
+                $settleLines[] = new LedgerLineData($sellerAcc, LedgerDirection::Credit, $sellerNet);
+            }
+            if (bccomp($fee, '0.00', 2) > 0) {
+                $revAcc = $this->ledger->firstOrCreateAccountId(LedgerOwnerType::System, null, LedgerAccountType::Revenue, $currency);
+                $settleLines[] = new LedgerLineData($revAcc, LedgerDirection::Credit, $fee);
+            }
+            $this->assertBalanced($settleLines);
+            $this->ledger->appendBalancedTransaction($orderId, $paymentId, null, LedgerTransactionType::ResaleSettle, $settleKey, $settleLines);
         }
     }
 }

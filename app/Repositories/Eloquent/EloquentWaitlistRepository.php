@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories\Eloquent;
+
+use App\Enums\WaitlistStatus;
+use App\Models\WaitlistEntry;
+use App\Repositories\Contracts\WaitlistRepositoryInterface;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+
+final readonly class EloquentWaitlistRepository implements WaitlistRepositoryInterface
+{
+    private const COLUMNS = [
+        'id', 'event_id', 'tier_id', 'user_id', 'status',
+        'offered_listing_id', 'offer_expires_at', 'created_at', 'updated_at',
+    ];
+
+    public function hasActiveEntry(int $eventId, int $tierId, int $userId): bool
+    {
+        return WaitlistEntry::query()
+            ->where('event_id', $eventId)
+            ->where('tier_id', $tierId)
+            ->where('user_id', $userId)
+            ->whereIn('status', [WaitlistStatus::Waiting->value, WaitlistStatus::Offered->value])
+            ->exists();
+    }
+
+    public function createWaitingEntry(int $eventId, int $tierId, int $userId): WaitlistEntry
+    {
+        return WaitlistEntry::query()->create([
+            'event_id' => $eventId,
+            'tier_id' => $tierId,
+            'user_id' => $userId,
+            'status' => WaitlistStatus::Waiting,
+            'offered_listing_id' => null,
+            'offer_expires_at' => null,
+        ]);
+    }
+
+    public function findNextWaitingEntryForUpdate(int $eventId, int $tierId, int $excludeUserId): ?WaitlistEntry
+    {
+        return WaitlistEntry::query()
+            ->select(self::COLUMNS)
+            ->where('event_id', $eventId)
+            ->where('tier_id', $tierId)
+            ->where('status', WaitlistStatus::Waiting->value)
+            ->where('user_id', '!=', $excludeUserId)
+            ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function markOfferedAtomically(
+        int $waitlistEntryId,
+        int $listingId,
+        CarbonImmutable $offerExpiresAt,
+        CarbonImmutable $now,
+    ): bool {
+        $affected = WaitlistEntry::query()
+            ->where('id', $waitlistEntryId)
+            ->where('status', WaitlistStatus::Waiting->value)
+            ->update([
+                'status' => WaitlistStatus::Offered->value,
+                'offered_listing_id' => $listingId,
+                'offer_expires_at' => $offerExpiresAt,
+                'updated_at' => $now,
+            ]);
+
+        return $affected === 1;
+    }
+
+    public function markFulfilledByListingAndUser(int $listingId, int $userId, CarbonImmutable $now): void
+    {
+        WaitlistEntry::query()
+            ->where('offered_listing_id', $listingId)
+            ->where('user_id', $userId)
+            ->where('status', WaitlistStatus::Offered->value)
+            ->update([
+                'status' => WaitlistStatus::Fulfilled->value,
+                'updated_at' => $now,
+            ]);
+    }
+
+    /**
+     * @return Collection<int, WaitlistEntry>
+     */
+    public function findExpiredOfferedEntries(CarbonImmutable $now, int $limit): Collection
+    {
+        return WaitlistEntry::query()
+            ->select(self::COLUMNS)
+            ->where('status', WaitlistStatus::Offered->value)
+            ->where('offer_expires_at', '<', $now)
+            ->orderBy('offer_expires_at', 'asc')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function markExpiredAtomically(int $waitlistEntryId, CarbonImmutable $now): bool
+    {
+        $affected = WaitlistEntry::query()
+            ->where('id', $waitlistEntryId)
+            ->where('status', WaitlistStatus::Offered->value)
+            ->update([
+                'status' => WaitlistStatus::Expired->value,
+                'updated_at' => $now,
+            ]);
+
+        return $affected === 1;
+    }
+}
