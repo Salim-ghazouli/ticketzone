@@ -1,5 +1,4 @@
 <?php
-// app/Http/Controllers/Organizer/ListEventTicketsController.php
 
 declare(strict_types=1);
 
@@ -19,8 +18,15 @@ final readonly class ListEventTicketsController
     ): AnonymousResourceCollection {
         /** @var User $actor */
         $actor = $request->user();
-        $paginator = $service->execute($request->eventId(), $request->perPage(), $actor);
+        $result = $service->execute(
+            eventId: $request->eventId(),
+            search: $request->search(),
+            status: $request->status(),
+            perPage: $request->perPage(),
+            actor: $actor,
+        );
 
-        return OrganizerTicketItemResource::collection($paginator);
+        return OrganizerTicketItemResource::collection($result->tickets)
+            ->additional(['summary' => $result->summary]);
     }
 }

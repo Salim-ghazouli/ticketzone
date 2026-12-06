@@ -8,6 +8,7 @@ namespace App\Repositories\Eloquent;
 use App\DTOs\Organizer\CreateEventData;
 use App\DTOs\Organizer\TierDefinitionData;
 use App\Enums\EventStatus;
+use App\Enums\TicketStatus;
 use App\Models\Event;
 use App\Models\EventTicketTier;
 use App\Repositories\Contracts\OrganizerEventRepositoryInterface;
@@ -40,6 +41,7 @@ final readonly class EloquentOrganizerEventRepository implements OrganizerEventR
                 'snapshot_schema_version',
                 'created_at',
                 'updated_at',
+                'anti_orphan_enabled',
             ])
             ->with([
                 'ticketTiers' => static fn(Relation $q) => $q->select([
@@ -253,5 +255,194 @@ final readonly class EloquentOrganizerEventRepository implements OrganizerEventR
             ->where('tk.event_id', $eventId)
             ->orderByDesc('tk.created_at')
             ->paginate($perPage);
+    }
+    // أضف تنفيذها في app/Repositories/Eloquent/EloquentOrganizerEventRepository.php:
+
+
+
+    /** @return LengthAwarePaginator<int, object> */
+    public function paginateOrganizerEvents(
+        ?int $organizerUserId,
+        ?EventStatus $status,
+        ?string $search,
+        int $perPage,
+    ): LengthAwarePaginator {
+        $seatStats = DB::table('event_seats')
+            ->selectRaw("
+            event_id,
+            COUNT(*) AS total_seats,
+            COALESCE(SUM(CASE WHEN status = 'sold' THEN 1 ELSE 0 END), 0) AS sold_seats
+        ")
+            ->groupBy('event_id');
+
+        return DB::table('events AS e')
+            ->join('venues AS v', 'v.id', '=', 'e.venue_id')
+            ->join('categories AS c', 'c.id', '=', 'e.category_id')
+            ->leftJoinSub($seatStats, 'ss', 'ss.event_id', '=', 'e.id')
+            ->select([
+                'e.id',
+                'e.title',
+                'e.status',
+                'e.starts_at',
+                'e.doors_open_at',
+                'e.venue_id',
+                'e.venue_layout_id',
+                'e.anti_orphan_enabled',
+                'v.name AS venue_name',
+                'v.city AS venue_city',
+                'c.id AS category_id',
+                'c.name AS category_name',
+                DB::raw('COALESCE(ss.total_seats, 0) AS total_seats'),
+                DB::raw('COALESCE(ss.sold_seats, 0) AS sold_seats'),
+            ])
+            ->when($organizerUserId !== null, static fn($q) => $q->where('e.organizer_user_id', $organizerUserId))
+            ->when($status !== null, static fn($q) => $q->where('e.status', $status->value))
+            ->when($search !== null, static function ($q) use ($search): void {
+                $escaped = addcslashes($search, '%_\\');
+                $q->where('e.title', 'LIKE', '%' . $escaped . '%');
+            })
+            ->orderByDesc('e.created_at')
+            ->paginate($perPage);
+    }
+
+    /** @return array{all: int, published: int, draft: int, completed: int, cancelled: int, sold_out: int} */
+    public function countOrganizerEventsByStatus(?int $organizerUserId): array
+    {
+        $rows = DB::table('events')
+            ->selectRaw('status, COUNT(*) AS cnt')
+            ->when($organizerUserId !== null, static fn($q) => $q->where('organizer_user_id', $organizerUserId))
+            ->groupBy('status')
+            ->get();
+
+        $counts = ['all' => 0, 'published' => 0, 'draft' => 0, 'completed' => 0, 'cancelled' => 0, 'sold_out' => 0];
+        foreach ($rows as $row) {
+            $key = (string) $row->status;
+            $val = (int) $row->cnt;
+            if (array_key_exists($key, $counts)) {
+                $counts[$key] = $val;
+            }
+            $counts['all'] += $val;
+        }
+
+        return $counts;
+    }
+
+    public function updateEventSettingsAtomically(
+        int $eventId,
+        bool $antiOrphanEnabled,
+        int $maxHoldsPerUser,
+        bool $resaleAllowed,
+        string $maxResaleMarkupRatio,
+        int $resaleCutoffMinutes,
+        CarbonImmutable $now,
+    ): bool {
+        $affected = Event::query()
+            ->where('id', $eventId)
+            ->update([
+                'anti_orphan_enabled' => $antiOrphanEnabled,
+                'max_holds_per_user' => $maxHoldsPerUser,
+                'resale_allowed' => $resaleAllowed,
+                'max_resale_markup_ratio' => $maxResaleMarkupRatio,
+                'resale_cutoff_minutes' => $resaleCutoffMinutes,
+                'updated_at' => $now,
+            ]);
+
+        return $affected === 1;
+    }
+
+    /** @return LengthAwarePaginator<int, object> */
+    public function paginateIssuedTicketsFiltered(
+        int $eventId,
+        ?string $search,
+        ?TicketStatus $status,
+        int $perPage,
+    ): LengthAwarePaginator {
+        return DB::table('tickets AS tk')
+            ->join('event_seats AS es', 'es.id', '=', 'tk.event_seat_id')
+            ->join('seats AS s', 's.id', '=', 'es.seat_id')
+            ->join('event_ticket_tiers AS tt', 'tt.id', '=', 'es.tier_id')
+            ->join('users AS u', 'u.id', '=', 'tk.owner_user_id')
+            ->select([
+                'tk.id',
+                'tk.version',
+                'tk.status',
+                'tk.assigned_gate',
+                'tk.used_at',
+                'tk.created_at',
+                's.section_code',
+                's.row_label',
+                's.seat_number',
+                'tt.name AS tier_name',
+                'es.price',
+                'tt.currency',
+                'u.name AS owner_name',
+            ])
+            ->where('tk.event_id', $eventId)
+            ->when($status !== null, static fn($q) => $q->where('tk.status', $status->value))
+            ->when($search !== null, static function ($q) use ($search): void {
+                $escaped = addcslashes($search, '%_\\');
+                $q->where(static function ($sub) use ($escaped): void {
+                    $sub->where('u.name', 'LIKE', '%' . $escaped . '%')
+                        ->orWhere('tk.id', 'LIKE', $escaped . '%');
+                });
+            })
+            ->orderByDesc('tk.created_at')
+            ->paginate($perPage);
+    }
+
+    /** @return array{total_issued: int, inside_venue_used: int, listed_for_resale: int, active_held_seats: int} */
+    public function getIssuedTicketsSummary(int $eventId): array
+    {
+        $ticketRow = DB::table('tickets')
+            ->selectRaw("
+            COUNT(*) AS total_issued,
+            COALESCE(SUM(CASE WHEN status = 'used' THEN 1 ELSE 0 END), 0) AS inside_venue_used,
+            COALESCE(SUM(CASE WHEN status IN ('listed', 'pending_sale') THEN 1 ELSE 0 END), 0) AS listed_for_resale
+        ")
+            ->where('event_id', $eventId)
+            ->where('status', '!=', TicketStatus::Revoked->value)
+            ->first();
+
+        $heldSeats = DB::table('event_seats')
+            ->where('event_id', $eventId)
+            ->where('status', 'held')
+            ->where('hold_expires_at', '>=', CarbonImmutable::now('UTC'))
+            ->count();
+
+        return [
+            'total_issued' => (int) ($ticketRow->total_issued ?? 0),
+            'inside_venue_used' => (int) ($ticketRow->inside_venue_used ?? 0),
+            'listed_for_resale' => (int) ($ticketRow->listed_for_resale ?? 0),
+            'active_held_seats' => $heldSeats,
+        ];
+    }
+
+    /** @param callable(Collection<int, object>): void $callback */
+    public function chunkIssuedTicketsForExport(int $eventId, ?TicketStatus $status, int $chunkSize, callable $callback): void
+    {
+        DB::table('tickets AS tk')
+            ->join('event_seats AS es', 'es.id', '=', 'tk.event_seat_id')
+            ->join('seats AS s', 's.id', '=', 'es.seat_id')
+            ->join('event_ticket_tiers AS tt', 'tt.id', '=', 'es.tier_id')
+            ->join('users AS u', 'u.id', '=', 'tk.owner_user_id')
+            ->select([
+                'tk.id',
+                'tk.version',
+                'tk.status',
+                'tk.assigned_gate',
+                'tk.used_at',
+                'tk.created_at',
+                's.section_code',
+                's.row_label',
+                's.seat_number',
+                'tt.name AS tier_name',
+                'es.price',
+                'tt.currency',
+                'u.name AS owner_name',
+            ])
+            ->where('tk.event_id', $eventId)
+            ->when($status !== null, static fn($q) => $q->where('tk.status', $status->value))
+            ->orderBy('tk.created_at')
+            ->chunk($chunkSize, $callback);
     }
 }

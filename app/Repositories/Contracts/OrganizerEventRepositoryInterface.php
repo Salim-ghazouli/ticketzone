@@ -12,6 +12,8 @@ use App\Models\EventTicketTier;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use App\Enums\EventStatus;
+use App\Enums\TicketStatus;
 
 interface OrganizerEventRepositoryInterface
 {
@@ -61,4 +63,38 @@ interface OrganizerEventRepositoryInterface
      * @return LengthAwarePaginator<int, object>
      */
     public function paginateIssuedTickets(int $eventId, int $perPage): LengthAwarePaginator;
+    /** @return LengthAwarePaginator<int, object> */
+    public function paginateOrganizerEvents(
+        ?int $organizerUserId,
+        ?EventStatus $status,
+        ?string $search,
+        int $perPage,
+    ): LengthAwarePaginator;
+
+    /** @return array{all: int, published: int, draft: int, completed: int, cancelled: int, sold_out: int} */
+    public function countOrganizerEventsByStatus(?int $organizerUserId): array;
+
+    public function updateEventSettingsAtomically(
+        int $eventId,
+        bool $antiOrphanEnabled,
+        int $maxHoldsPerUser,
+        bool $resaleAllowed,
+        string $maxResaleMarkupRatio,
+        int $resaleCutoffMinutes,
+        CarbonImmutable $now,
+    ): bool;
+
+    /** @return LengthAwarePaginator<int, object> */
+    public function paginateIssuedTicketsFiltered(
+        int $eventId,
+        ?string $search,
+        ?TicketStatus $status,
+        int $perPage,
+    ): LengthAwarePaginator;
+
+    /** @return array{total_issued: int, inside_venue_used: int, listed_for_resale: int, active_held_seats: int} */
+    public function getIssuedTicketsSummary(int $eventId): array;
+
+    /** @param callable(Collection<int, object>): void $callback */
+    public function chunkIssuedTicketsForExport(int $eventId, ?TicketStatus $status, int $chunkSize, callable $callback): void;
 }

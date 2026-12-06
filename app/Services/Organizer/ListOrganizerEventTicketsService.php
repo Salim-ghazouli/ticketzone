@@ -1,28 +1,31 @@
 <?php
-// app/Services/Organizer/ListOrganizerEventTicketsService.php
 
 declare(strict_types=1);
 
 namespace App\Services\Organizer;
 
+use App\DTOs\Organizer\OrganizerTicketsListResult;
+use App\Enums\TicketStatus;
 use App\Exceptions\Domain\EventNotFoundException;
 use App\Models\User;
 use App\Repositories\Contracts\OrganizerEventRepositoryInterface;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 
 final readonly class ListOrganizerEventTicketsService
 {
     public function __construct(
         private OrganizerEventRepositoryInterface $events,
-    ) {}
+    ) {
+    }
 
-    /**
-     * @return LengthAwarePaginator<int, object>
-     */
-    public function execute(int $eventId, int $perPage, User $actor): LengthAwarePaginator
-    {
+    public function execute(
+        int $eventId,
+        ?string $search,
+        ?TicketStatus $status,
+        int $perPage,
+        User $actor,
+    ): OrganizerTicketsListResult {
         $event = $this->events->findEventWithTiers($eventId);
 
         if ($event === null) {
@@ -33,6 +36,9 @@ final readonly class ListOrganizerEventTicketsService
             throw new AuthorizationException('You do not own this event.');
         }
 
-        return $this->events->paginateIssuedTickets($event->id, $perPage);
+        return new OrganizerTicketsListResult(
+            tickets: $this->events->paginateIssuedTicketsFiltered($event->id, $search, $status, $perPage),
+            summary: $this->events->getIssuedTicketsSummary($event->id),
+        );
     }
 }

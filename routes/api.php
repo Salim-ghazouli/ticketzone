@@ -161,6 +161,14 @@ Route::prefix('v1')->group(static function (): void {
                         ->whereNumber('staffUserId')
                         ->name('organizer.events.gate-staff.destroy');
                 });
+            Route::get('/events', \App\Http\Controllers\Organizer\ListOrganizerEventsController::class)
+                ->name('organizer.events.index');
+            Route::patch('/events/{eventId}/settings', \App\Http\Controllers\Organizer\UpdateEventSettingsController::class)
+                ->whereNumber('eventId')
+                ->name('organizer.events.settings.update');
+            Route::get('/events/{eventId}/tickets/export', \App\Http\Controllers\Organizer\ExportEventTicketsController::class)
+                ->whereNumber('eventId')
+                ->name('organizer.events.tickets.export');
         });
 
     // 8. Gate Scanner Offline Operations & Sync
@@ -205,4 +213,20 @@ Route::prefix('v1')->group(static function (): void {
                 ->whereNumber('venueId')
                 ->name('admin.venues.destroy');
         });
+    // 1. أضف داخل مجموعة throttle:60,1 العامة في routes/api.php:
+    Route::get('/venues', \App\Http\Controllers\Venue\ListPublicVenuesController::class)
+        ->name('venues.index');
+    Route::get('/venues/{venueId}/layouts', \App\Http\Controllers\Venue\ListVenueLayoutsController::class)
+        ->whereNumber('venueId')
+        ->name('venues.layouts.index');
+
+    // 2. أضف داخل مجموعة Route::prefix('organizer')->middleware(['auth:sanctum', 'role:organizer,admin']):
+
+
+    // 3. مسار منشئ القاعة (يدعم organizer و venue_owner و admin):
+    Route::middleware(['auth:sanctum', 'role:organizer,venue_owner,admin'])->group(static function (): void {
+        Route::post('/organizer/venues/{venueId}/layouts', \App\Http\Controllers\Venue\CreateVenueLayoutController::class)
+            ->whereNumber('venueId')
+            ->name('organizer.venues.layouts.store');
+    });
 });
