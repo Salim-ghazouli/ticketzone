@@ -32,3 +32,10 @@ test:
 	$(EXEC) ./vendor/bin/pest --parallel
 
 ci: lint stan test
+k6-e1:
+	$(EXEC) php artisan ticketzone:k6-prepare-e1 --users=200
+	docker run --rm -i \
+		--network ticketzone_ticketzone_net \
+		-v "$(PWD)/load-tests/k6:/scripts:ro" \
+		-e BASE_URL=http://nginx/api/v1 \
+		grafana/k6:latest run /scripts/e1_double_booking.js

@@ -15,7 +15,19 @@ use App\Models\Venue;
 interface VenueLayoutRepositoryInterface
 {
     public function findByIdForVenue(int $layoutId, int $venueId): ?VenueLayout;
+    public function findLayoutByIdForUpdate(int $layoutId): ?VenueLayout;
+    public function replaceLayoutAndSeats(
+        int $layoutId,
+        int $schemaVersion,
+        array $layoutSchema,
+        bool $isActive,
+        array $seatRows,
+        int $chunkSize,
+        CarbonImmutable $now,
+    ): VenueLayout;
 
+    public function deleteLayoutAndSeats(int $layoutId): bool;
+    public function isLayoutUsedByAnyEvent(int $layoutId): bool;
     /**
      * @return Collection<int, Seat>
      */

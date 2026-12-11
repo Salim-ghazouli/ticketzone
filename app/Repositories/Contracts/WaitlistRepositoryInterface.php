@@ -10,6 +10,7 @@ use Illuminate\Support\Collection;
 
 interface WaitlistRepositoryInterface
 {
+    public function paginateForUser(int $userId, int $perPage): \Illuminate\Contracts\Pagination\LengthAwarePaginator;
     public function hasActiveEntry(int $eventId, int $tierId, int $userId): bool;
 
     public function createWaitingEntry(int $eventId, int $tierId, int $userId): WaitlistEntry;

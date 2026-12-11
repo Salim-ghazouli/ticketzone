@@ -10,6 +10,7 @@ use App\Enums\UserRole;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use App\Repositories\Contracts\EventGateStaffRepositoryInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 final readonly class EloquentEventGateStaffRepository implements EventGateStaffRepositoryInterface
 {
@@ -108,5 +109,44 @@ final readonly class EloquentEventGateStaffRepository implements EventGateStaffR
             ->all();
 
         return $ids;
+    }
+    // أضف التنفيذ في app/Repositories/Eloquent/EloquentEventGateStaffRepository.php:
+    public function listAssignedEventsForStaff(int $staffUserId, bool $isAdmin): \Illuminate\Support\Collection
+    {
+        if ($isAdmin) {
+            return DB::table('events AS e')
+                ->join('venues AS v', 'v.id', '=', 'e.venue_id')
+                ->select([
+                    'e.id AS event_id',
+                    'e.title',
+                    'e.status',
+                    'e.starts_at',
+                    'e.doors_open_at',
+                    'v.name AS venue_name',
+                    'v.city AS venue_city',
+                    DB::raw("'ALL' AS assigned_gate"),
+                ])
+                ->whereIn('e.status', ['published', 'sold_out'])
+                ->orderBy('e.starts_at')
+                ->get();
+        }
+
+        return DB::table('event_gate_staff AS egs')
+            ->join('events AS e', 'e.id', '=', 'egs.event_id')
+            ->join('venues AS v', 'v.id', '=', 'e.venue_id')
+            ->select([
+                'e.id AS event_id',
+                'e.title',
+                'e.status',
+                'e.starts_at',
+                'e.doors_open_at',
+                'v.name AS venue_name',
+                'v.city AS venue_city',
+                'egs.assigned_gate',
+            ])
+            ->where('egs.staff_user_id', $staffUserId)
+            ->whereIn('e.status', ['published', 'sold_out'])
+            ->orderBy('e.starts_at')
+            ->get();
     }
 }

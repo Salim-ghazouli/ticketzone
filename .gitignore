@@ -38,3 +38,4 @@ phpstan-tmp
 Homestead.json
 Homestead.yaml
 auth.json
+load-tests/k6/e1_fixture.json

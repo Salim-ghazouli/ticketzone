@@ -7,6 +7,7 @@ namespace App\Services\Booking;
 use App\DTOs\Auth\AuditEntryData;
 use App\DTOs\Booking\HoldOrderResultData;
 use App\DTOs\Booking\HoldSeatsData;
+use App\Enums\EventSeatStatus;
 use App\Enums\EventStatus;
 use App\Enums\OrderType;
 use App\Exceptions\Domain\BusinessRuleViolationException;
@@ -30,6 +31,7 @@ final readonly class HoldSeatsService
         private AuditLogRepositoryInterface $auditLogs,
         private ConfigRepository $config,
         private AntiOrphanSeatService $antiOrphan,
+        private LayoutZoneMetadataResolver $zoneResolver,
     ) {}
 
     public function execute(HoldSeatsData $data): HoldOrderResultData
@@ -82,8 +84,6 @@ final readonly class HoldSeatsService
 
         return $event;
     }
-
-
 
     private function lockRequestedSeats(
         int $eventId,
@@ -155,6 +155,7 @@ final readonly class HoldSeatsService
 
         return $order;
     }
+
     private function acquireSeatsAndCreateOrder(Event $event, HoldSeatsData $data): Order
     {
         $now = CarbonImmutable::now('UTC');
@@ -174,6 +175,8 @@ final readonly class HoldSeatsService
 
         $this->lockRequestedSeats($event->id, $data, $holdToken, $expiresAt, $now);
 
+        $this->validateWholeTableRule($event, $data->eventSeatIds);
+
         $antiOrphanEnabled = (bool) $this->config->get('ticketzone.booking.anti_orphan_enabled', true)
             && (bool) $event->anti_orphan_enabled;
 
@@ -183,6 +186,62 @@ final readonly class HoldSeatsService
 
         return $this->persistOrderAndAudit($event->id, $data, $holdToken, $expiresAt);
     }
+
+    /**
+     * Ensures zones configured with sale_mode='table' are booked as complete tables.
+     *
+     * @param list<int> $requestedSeatIds
+     */
+    private function validateWholeTableRule(Event $event, array $requestedSeatIds): void
+    {
+        $rawSnapshot = $event->layout_snapshot_json;
+        $decodedSnapshot = is_string($rawSnapshot)
+            ? json_decode($rawSnapshot, true)
+            : $rawSnapshot;
+
+        /** @var array<string, mixed>|null $layoutSnapshot */
+        $layoutSnapshot = is_array($decodedSnapshot) ? $decodedSnapshot : null;
+        $zoneIndex = $this->zoneResolver->indexZones($layoutSnapshot);
+
+        if ($zoneIndex === []) {
+            return;
+        }
+
+        $rowSeats = $this->seatHolds->getSeatsInRowsForEventSeatIds($event->id, $requestedSeatIds);
+        $requestedLookup = array_flip($requestedSeatIds);
+        $byTable = [];
+
+        foreach ($rowSeats as $row) {
+            $section = (string) $row->section_code;
+            $rowLabel = (string) $row->row_label;
+            $meta = $this->zoneResolver->resolveForSeat($zoneIndex, $section, $rowLabel);
+
+            if ($meta['sale_mode'] !== 'table') {
+                continue;
+            }
+
+            $key = $section . '::' . $rowLabel;
+            $byTable[$key]['table_code'] = $rowLabel;
+            $byTable[$key]['seat_ids'][] = (int) $row->event_seat_id;
+        }
+
+        foreach ($byTable as $table) {
+            $allIds = $table['seat_ids'];
+            $selectedCount = count(array_filter($allIds, static fn(int $id): bool => isset($requestedLookup[$id])));
+
+            if ($selectedCount > 0 && $selectedCount < count($allIds)) {
+                throw BusinessRuleViolationException::withCode(
+                    'TABLE_MUST_BE_BOOKED_WHOLE',
+                    sprintf('Table %s must be booked as a complete table.', $table['table_code']),
+                    [
+                        'table_code' => $table['table_code'],
+                        'required_event_seat_ids' => $allIds,
+                    ],
+                );
+            }
+        }
+    }
+
     /**
      * @param list<int> $requestedSeatIds
      */
@@ -198,8 +257,8 @@ final readonly class HoldSeatsService
                 : null;
 
             $isAvailable = isset($requestedLookup[(int) $row->event_seat_id])
-                || (string) $row->status === \App\Enums\EventSeatStatus::Available->value
-                || ((string) $row->status === \App\Enums\EventSeatStatus::Held->value
+                || (string) $row->status === EventSeatStatus::Available->value
+                || ((string) $row->status === EventSeatStatus::Held->value
                     && ($expiresAt === null || $expiresAt->lessThan($now)));
 
             $key = $row->section_code . '::' . $row->row_label;

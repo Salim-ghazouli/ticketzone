@@ -44,4 +44,5 @@ interface UserRepositoryInterface
     public function revokeTokenById(User $user, int $tokenId): bool;
 
     public function updateRoleAtomically(int $userId, UserRole $role, CarbonImmutable $updatedAt): bool;
+    public function paginateForAdmin(?string $search, ?\App\Enums\UserRole $role, int $perPage): \Illuminate\Contracts\Pagination\LengthAwarePaginator;
 }

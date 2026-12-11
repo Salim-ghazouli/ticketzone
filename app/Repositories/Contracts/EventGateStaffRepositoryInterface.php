@@ -34,4 +34,5 @@ interface EventGateStaffRepositoryInterface
      * @return list<int>
      */
     public function findAssignedStaffIdsForEvent(int $eventId): array;
+    public function listAssignedEventsForStaff(int $staffUserId, bool $isAdmin): \Illuminate\Support\Collection;
 }

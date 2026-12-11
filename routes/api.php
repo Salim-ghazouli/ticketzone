@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AdminCategoryController;
 use App\Http\Controllers\Admin\AdminVenueController;
+use App\Http\Controllers\Admin\ListAdminUsersController;
 use App\Http\Controllers\Admin\UpdateUserRoleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Catalog\ShowEventController;
 use App\Http\Controllers\Gate\AssignEventGateStaffController;
 use App\Http\Controllers\Gate\DownloadGateManifestController;
 use App\Http\Controllers\Gate\ListEventGateStaffController;
+use App\Http\Controllers\Gate\ListGateStaffEventsController;
 use App\Http\Controllers\Gate\RegisterGateDeviceController;
 use App\Http\Controllers\Gate\RemoveEventGateStaffController;
 use App\Http\Controllers\Gate\RevokeGateDeviceController;
@@ -26,9 +28,12 @@ use App\Http\Controllers\Gate\SearchGateStaffCandidatesController;
 use App\Http\Controllers\Gate\SyncGateScansController;
 use App\Http\Controllers\Organizer\CreateEventController;
 use App\Http\Controllers\Organizer\EventDashboardController;
+use App\Http\Controllers\Organizer\ExportEventTicketsController;
 use App\Http\Controllers\Organizer\ListEventTicketsController;
+use App\Http\Controllers\Organizer\ListOrganizerEventsController;
 use App\Http\Controllers\Organizer\PublishEventController;
 use App\Http\Controllers\Organizer\ToggleEventAntiOrphanController;
+use App\Http\Controllers\Organizer\UpdateEventSettingsController;
 use App\Http\Controllers\Payment\CheckoutOrderController;
 use App\Http\Controllers\Payment\ConfirmVoucherController;
 use App\Http\Controllers\Payment\ListCustomerOrdersController;
@@ -39,10 +44,17 @@ use App\Http\Controllers\Profile\UpdateProfileController;
 use App\Http\Controllers\Resale\CancelResaleListingController;
 use App\Http\Controllers\Resale\CreateResaleListingController;
 use App\Http\Controllers\Resale\ListEventResaleListingsController;
+use App\Http\Controllers\Resale\ListMyResaleListingsController;
 use App\Http\Controllers\Resale\PurchaseResaleListingController;
 use App\Http\Controllers\Ticket\ListCustomerTicketsController;
 use App\Http\Controllers\Ticket\ShowCustomerTicketController;
+use App\Http\Controllers\Venue\CreateVenueLayoutController;
+use App\Http\Controllers\Venue\DeleteVenueLayoutController;
+use App\Http\Controllers\Venue\ListPublicVenuesController;
+use App\Http\Controllers\Venue\ListVenueLayoutsController;
+use App\Http\Controllers\Venue\UpdateVenueLayoutController;
 use App\Http\Controllers\Waitlist\JoinWaitlistController;
+use App\Http\Controllers\Waitlist\ListMyWaitlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(static function (): void {
@@ -60,9 +72,14 @@ Route::prefix('v1')->group(static function (): void {
         });
     });
 
-    // 2. Public Catalog, Seat Map, Seat Suggestions & Resale Discovery (Optional Sanctum Auth)
+    // 2. Public Catalog, Venues, Seat Map, Seat Suggestions & Resale Discovery (Optional Sanctum Auth)
     Route::middleware('throttle:60,1')->group(static function (): void {
         Route::get('/categories', ListCategoriesController::class)->name('catalog.categories.index');
+        Route::get('/venues', ListPublicVenuesController::class)->name('venues.index');
+        Route::get('/venues/{venueId}/layouts', ListVenueLayoutsController::class)
+            ->whereNumber('venueId')
+            ->name('venues.layouts.index');
+
         Route::get('/events', ListEventsController::class)->name('catalog.events.index');
         Route::get('/events/{eventId}', ShowEventController::class)
             ->whereNumber('eventId')
@@ -93,10 +110,12 @@ Route::prefix('v1')->group(static function (): void {
             ->whereUuid('ticketId')
             ->name('tickets.show');
 
+        Route::get('/waitlist/mine', ListMyWaitlistController::class)->name('waitlist.mine');
         Route::post('/events/{eventId}/waitlist', JoinWaitlistController::class)
             ->whereNumber('eventId')
             ->name('waitlist.join');
 
+        Route::get('/resale/listings/mine', ListMyResaleListingsController::class)->name('resale.listings.mine');
         Route::post('/resale/listings', CreateResaleListingController::class)->name('resale.listings.store');
         Route::delete('/resale/listings/{listingId}', CancelResaleListingController::class)
             ->whereNumber('listingId')
@@ -134,6 +153,7 @@ Route::prefix('v1')->group(static function (): void {
     Route::prefix('organizer')
         ->middleware(['auth:sanctum', 'role:organizer,admin'])
         ->group(static function (): void {
+            Route::get('/events', ListOrganizerEventsController::class)->name('organizer.events.index');
             Route::post('/events', CreateEventController::class)->name('organizer.events.store');
             Route::post('/events/{eventId}/publish', PublishEventController::class)
                 ->whereNumber('eventId')
@@ -141,12 +161,18 @@ Route::prefix('v1')->group(static function (): void {
             Route::patch('/events/{eventId}/anti-orphan', ToggleEventAntiOrphanController::class)
                 ->whereNumber('eventId')
                 ->name('organizer.events.anti-orphan');
+            Route::patch('/events/{eventId}/settings', UpdateEventSettingsController::class)
+                ->whereNumber('eventId')
+                ->name('organizer.events.settings.update');
             Route::get('/events/{eventId}/dashboard', EventDashboardController::class)
                 ->whereNumber('eventId')
                 ->name('organizer.events.dashboard');
             Route::get('/events/{eventId}/tickets', ListEventTicketsController::class)
                 ->whereNumber('eventId')
                 ->name('organizer.events.tickets');
+            Route::get('/events/{eventId}/tickets/export', ExportEventTicketsController::class)
+                ->whereNumber('eventId')
+                ->name('organizer.events.tickets.export');
 
             Route::prefix('events/{eventId}/gate-staff')
                 ->whereNumber('eventId')
@@ -161,20 +187,32 @@ Route::prefix('v1')->group(static function (): void {
                         ->whereNumber('staffUserId')
                         ->name('organizer.events.gate-staff.destroy');
                 });
-            Route::get('/events', \App\Http\Controllers\Organizer\ListOrganizerEventsController::class)
-                ->name('organizer.events.index');
-            Route::patch('/events/{eventId}/settings', \App\Http\Controllers\Organizer\UpdateEventSettingsController::class)
-                ->whereNumber('eventId')
-                ->name('organizer.events.settings.update');
-            Route::get('/events/{eventId}/tickets/export', \App\Http\Controllers\Organizer\ExportEventTicketsController::class)
-                ->whereNumber('eventId')
-                ->name('organizer.events.tickets.export');
         });
 
-    // 8. Gate Scanner Offline Operations & Sync
+    // 8. Venue Layout Builder (Organizer, Venue Owner & Admin)
+    Route::prefix('organizer')
+        ->middleware(['auth:sanctum', 'role:organizer,venue_owner,admin'])
+        ->group(static function (): void {
+            Route::get('/venues/{venueId}/layouts', ListVenueLayoutsController::class)
+                ->whereNumber('venueId')
+                ->name('organizer.venues.layouts.index');
+            Route::post('/venues/{venueId}/layouts', CreateVenueLayoutController::class)
+                ->whereNumber('venueId')
+                ->name('organizer.venues.layouts.store');
+            Route::put('/layouts/{layoutId}', UpdateVenueLayoutController::class)
+                ->whereNumber('layoutId')
+                ->name('organizer.layouts.update');
+            Route::delete('/layouts/{layoutId}', DeleteVenueLayoutController::class)
+                ->whereNumber('layoutId')
+                ->name('organizer.layouts.destroy');
+        });
+
+    // 9. Gate Scanner Offline Operations & Sync
     Route::prefix('gate')
         ->middleware(['auth:sanctum', 'role:gate_staff,admin'])
         ->group(static function (): void {
+            Route::get('/events', ListGateStaffEventsController::class)
+                ->name('gate.events.index');
             Route::post('/devices/register', RegisterGateDeviceController::class)
                 ->name('gate.devices.register');
             Route::post('/devices/{deviceId}/revoke', RevokeGateDeviceController::class)
@@ -187,10 +225,12 @@ Route::prefix('v1')->group(static function (): void {
                 ->name('gate.scans.sync');
         });
 
-    // 9. Admin Management
+    // 10. Admin Management
     Route::prefix('admin')
         ->middleware(['auth:sanctum', 'role:admin'])
         ->group(static function (): void {
+            Route::get('/users', ListAdminUsersController::class)
+                ->name('admin.users.index');
             Route::patch('/users/{userId}/role', UpdateUserRoleController::class)
                 ->whereNumber('userId')
                 ->name('admin.users.role.update');
@@ -213,20 +253,4 @@ Route::prefix('v1')->group(static function (): void {
                 ->whereNumber('venueId')
                 ->name('admin.venues.destroy');
         });
-    // 1. أضف داخل مجموعة throttle:60,1 العامة في routes/api.php:
-    Route::get('/venues', \App\Http\Controllers\Venue\ListPublicVenuesController::class)
-        ->name('venues.index');
-    Route::get('/venues/{venueId}/layouts', \App\Http\Controllers\Venue\ListVenueLayoutsController::class)
-        ->whereNumber('venueId')
-        ->name('venues.layouts.index');
-
-    // 2. أضف داخل مجموعة Route::prefix('organizer')->middleware(['auth:sanctum', 'role:organizer,admin']):
-
-
-    // 3. مسار منشئ القاعة (يدعم organizer و venue_owner و admin):
-    Route::middleware(['auth:sanctum', 'role:organizer,venue_owner,admin'])->group(static function (): void {
-        Route::post('/organizer/venues/{venueId}/layouts', \App\Http\Controllers\Venue\CreateVenueLayoutController::class)
-            ->whereNumber('venueId')
-            ->name('organizer.venues.layouts.store');
-    });
 });

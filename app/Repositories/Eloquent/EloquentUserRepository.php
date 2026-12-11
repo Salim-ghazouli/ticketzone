@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use Carbon\CarbonImmutable;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
 final readonly class EloquentUserRepository implements UserRepositoryInterface
 {
     private const AUTH_COLUMNS = [
@@ -137,5 +139,21 @@ final readonly class EloquentUserRepository implements UserRepositoryInterface
             ]);
 
         return true;
+    }
+    // أضف التنفيذ في app/Repositories/Eloquent/EloquentUserRepository.php:
+    public function paginateForAdmin(?string $search, ?UserRole $role, int $perPage): LengthAwarePaginator
+    {
+        return User::query()
+            ->select(['id', 'name', 'phone', 'phone_verified_at', 'role', 'status', 'created_at'])
+            ->when($role !== null, static fn($q) => $q->where('role', $role->value))
+            ->when($search !== null && $search !== '', static function ($q) use ($search): void {
+                $escaped = addcslashes($search, '%_\\');
+                $q->where(static function ($sub) use ($escaped): void {
+                    $sub->where('name', 'LIKE', '%' . $escaped . '%')
+                        ->orWhere('phone', 'LIKE', '%' . $escaped . '%');
+                });
+            })
+            ->orderByDesc('created_at')
+            ->paginate($perPage);
     }
 }

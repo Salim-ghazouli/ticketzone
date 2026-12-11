@@ -206,8 +206,37 @@ final readonly class EloquentResaleListingRepository implements ResaleListingRep
                             ->where('rl.lock_expires_at', '<', $nowStr);
                     });
             })
-            ->when($tierId !== null, static fn ($q) => $q->where('es.tier_id', $tierId))
+            ->when($tierId !== null, static fn($q) => $q->where('es.tier_id', $tierId))
             ->orderBy('rl.asking_price', 'asc')
+            ->paginate($perPage);
+    }
+    public function paginateForSeller(int $sellerUserId, int $perPage): LengthAwarePaginator
+    {
+        return DB::table('resale_listings AS rl')
+            ->join('tickets AS tk', 'tk.id', '=', 'rl.ticket_id')
+            ->join('events AS e', 'e.id', '=', 'tk.event_id')
+            ->join('event_seats AS es', 'es.id', '=', 'tk.event_seat_id')
+            ->join('seats AS s', 's.id', '=', 'es.seat_id')
+            ->join('event_ticket_tiers AS tt', 'tt.id', '=', 'es.tier_id')
+            ->select([
+                'rl.id AS listing_id',
+                'rl.ticket_id',
+                'rl.currency',
+                'rl.asking_price',
+                'rl.status',
+                'rl.lock_expires_at',
+                'rl.created_at',
+                'e.id AS event_id',
+                'e.title AS event_title',
+                'e.starts_at AS event_starts_at',
+                'tt.name AS tier_name',
+                'es.price AS original_price',
+                's.section_code',
+                's.row_label',
+                's.seat_number',
+            ])
+            ->where('rl.seller_user_id', $sellerUserId)
+            ->orderByDesc('rl.created_at')
             ->paginate($perPage);
     }
 }

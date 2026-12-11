@@ -11,6 +11,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface ResaleListingRepositoryInterface
 {
+    public function paginateForSeller(int $sellerUserId, int $perPage): \Illuminate\Contracts\Pagination\LengthAwarePaginator;
     public function createListing(
         string $ticketId,
         int $ticketVersionSnapshot,

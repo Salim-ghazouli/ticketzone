@@ -126,4 +126,65 @@ final readonly class EloquentVenueLayoutRepository implements VenueLayoutReposit
 
         return $layout;
     }
+    public function findLayoutByIdForUpdate(int $layoutId): ?VenueLayout
+    {
+        return VenueLayout::query()
+            ->select(['id', 'venue_id', 'version', 'schema_version', 'layout_schema_json', 'is_active', 'created_at', 'updated_at'])
+            ->where('id', $layoutId)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function isLayoutUsedByAnyEvent(int $layoutId): bool
+    {
+        return DB::table('events')
+            ->where('venue_layout_id', $layoutId)
+            ->exists();
+    }
+
+    public function replaceLayoutAndSeats(
+        int $layoutId,
+        int $schemaVersion,
+        array $layoutSchema,
+        bool $isActive,
+        array $seatRows,
+        int $chunkSize,
+        CarbonImmutable $now,
+    ): VenueLayout {
+        DB::table('seats')->where('venue_layout_id', $layoutId)->delete();
+
+        DB::table('venue_layouts')
+            ->where('id', $layoutId)
+            ->update([
+                'schema_version' => $schemaVersion,
+                'layout_schema_json' => json_encode($layoutSchema, JSON_THROW_ON_ERROR),
+                'is_active' => $isActive,
+                'updated_at' => $now,
+            ]);
+
+        $rowsWithLayout = array_map(
+            static fn(array $row): array => ['venue_layout_id' => $layoutId, ...$row],
+            $seatRows,
+        );
+
+        foreach (array_chunk($rowsWithLayout, $chunkSize) as $chunk) {
+            DB::table('seats')->insert($chunk);
+        }
+
+        /** @var VenueLayout $updated */
+        $updated = VenueLayout::query()
+            ->select(['id', 'venue_id', 'version', 'schema_version', 'layout_schema_json', 'is_active', 'created_at', 'updated_at'])
+            ->where('id', $layoutId)
+            ->firstOrFail();
+
+        return $updated;
+    }
+
+    public function deleteLayoutAndSeats(int $layoutId): bool
+    {
+        // Delete child seats first to satisfy ON DELETE RESTRICT on seats.venue_layout_id
+        DB::table('seats')->where('venue_layout_id', $layoutId)->delete();
+
+        return DB::table('venue_layouts')->where('id', $layoutId)->delete() === 1;
+    }
 }

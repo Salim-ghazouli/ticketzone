@@ -2,76 +2,72 @@ services:
   app:
     build:
       context: .
-      target: dev
-    env_file: .env
-    environment:
-      PHP_OPCACHE_VALIDATE_TIMESTAMPS: "1"
+      dockerfile: Dockerfile
+    container_name: ticketzone_app
+    working_dir: /var/www/html
     volumes:
-      - .:/var/www/html
+      - ./:/var/www/html
+    environment:
+      APP_URL: http://localhost:8080
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ticketzone
+      DB_USERNAME: ticketzone
+      DB_PASSWORD: secret
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
     networks:
       - ticketzone_net
 
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:stable-alpine
+    container_name: ticketzone_nginx
     ports:
-      - "${APP_PORT:-8080}:80"
+      - "8080:80"
     volumes:
-      - ./public:/var/www/html/public:ro
+      - ./:/var/www/html:ro
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
-      app:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/up || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
+      - app
     networks:
       - ticketzone_net
 
   mysql:
     image: mysql:8.4
-    command:
-      - --transaction-isolation=READ-COMMITTED
-      - --default-time-zone=+00:00
-      - --log-bin-trust-function-creators=1
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_DATABASE}
-      MYSQL_USER: ${DB_USERNAME}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
+    container_name: ticketzone_mysql
     ports:
-      - "${FORWARD_DB_PORT:-33060}:3306"
+      - "3307:3306"
+    environment:
+      MYSQL_DATABASE: ticketzone
+      MYSQL_USER: ticketzone
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: root
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-p${DB_ROOT_PASSWORD}", "-h", "127.0.0.1"]
-      interval: 10s
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
       timeout: 5s
-      retries: 8
+      retries: 10
     networks:
       - ticketzone_net
 
   redis:
-    image: redis:7.4-alpine
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redis_data:/data
+    image: redis:7-alpine
+    container_name: ticketzone_redis
+    ports:
+      - "6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
+      interval: 5s
       timeout: 3s
       retries: 5
     networks:
@@ -80,46 +76,33 @@ services:
   queue:
     build:
       context: .
-      target: dev
-    env_file: .env
-    command: ["php", "artisan", "queue:work", "redis", "--sleep=1", "--tries=3", "--max-time=3600"]
+      dockerfile: Dockerfile
+    container_name: ticketzone_queue
+    working_dir: /var/www/html
+    command: php artisan queue:work redis --queue=notifications,default --tries=3 --sleep=3
     volumes:
-      - .:/var/www/html
+      - ./:/var/www/html
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ticketzone
+      DB_USERNAME: ticketzone
+      DB_PASSWORD: secret
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      QUEUE_CONNECTION: redis
     depends_on:
-      app:
+      mysql:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "pgrep -f 'artisan queue:work' >/dev/null || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
+      redis:
+        condition: service_healthy
     networks:
       - ticketzone_net
 
-  scheduler:
-    build:
-      context: .
-      target: dev
-    env_file: .env
-    command: ["php", "artisan", "schedule:work"]
-    volumes:
-      - .:/var/www/html
-    depends_on:
-      app:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "pgrep -f 'artisan schedule:work' >/dev/null || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-    networks:
-      - ticketzone_net
+volumes:
+  mysql_data:
 
 networks:
   ticketzone_net:
     driver: bridge
-    internal: false
-
-volumes:
-  mysql_data:
-  redis_data:
