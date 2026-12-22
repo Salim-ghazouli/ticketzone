@@ -11,7 +11,7 @@ use App\Repositories\Contracts\NotificationOutboxRepositoryInterface;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 final readonly class EloquentNotificationOutboxRepository implements NotificationOutboxRepositoryInterface
 {
     public function enqueue(
@@ -77,5 +77,39 @@ final readonly class EloquentNotificationOutboxRepository implements Notificatio
         );
 
         return $affected === 1;
+    }
+
+    // أضف في app/Repositories/Eloquent/EloquentNotificationOutboxRepository.php:
+    public function insertBulk(array $rows): int
+    {
+        if ($rows === []) {
+            return 0;
+        }
+
+        $inserted = 0;
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('notification_logs')->insert($chunk);
+            $inserted += count($chunk);
+        }
+
+        return $inserted;
+    }
+
+    public function paginateForUser(int $userId, int $perPage): LengthAwarePaginator
+    {
+        return DB::table('notification_logs')
+            ->select(['id', 'user_id', 'waitlist_entry_id', 'type', 'channel', 'status', 'payload_json', 'read_at', 'created_at'])
+            ->where('user_id', $userId)
+            ->orderByDesc('created_at')
+            ->paginate($perPage);
+    }
+
+    public function markAsRead(int $notificationId, int $userId, CarbonImmutable $now): bool
+    {
+        return DB::table('notification_logs')
+            ->where('id', $notificationId)
+            ->where('user_id', $userId)
+            ->whereNull('read_at')
+            ->update(['read_at' => $now, 'updated_at' => $now]) === 1;
     }
 }

@@ -97,4 +97,5 @@ interface OrganizerEventRepositoryInterface
 
     /** @param callable(Collection<int, object>): void $callback */
     public function chunkIssuedTicketsForExport(int $eventId, ?TicketStatus $status, int $chunkSize, callable $callback): void;
+    public function cancelEventAtomically(int $eventId, CarbonImmutable $now): bool;
 }

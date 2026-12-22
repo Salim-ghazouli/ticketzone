@@ -64,4 +64,6 @@ interface TicketRepositoryInterface
         string $newQrSignature,
         CarbonImmutable $now,
     ): bool;
+
+    public function distinctActiveOwnerIdsForEvent(int $eventId): array;
 }

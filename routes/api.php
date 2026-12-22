@@ -26,12 +26,16 @@ use App\Http\Controllers\Gate\RemoveEventGateStaffController;
 use App\Http\Controllers\Gate\RevokeGateDeviceController;
 use App\Http\Controllers\Gate\SearchGateStaffCandidatesController;
 use App\Http\Controllers\Gate\SyncGateScansController;
+use App\Http\Controllers\Notification\ListNotificationsController;
+use App\Http\Controllers\Notification\MarkNotificationReadController;
+use App\Http\Controllers\Organizer\CancelEventController;
 use App\Http\Controllers\Organizer\CreateEventController;
 use App\Http\Controllers\Organizer\EventDashboardController;
 use App\Http\Controllers\Organizer\ExportEventTicketsController;
 use App\Http\Controllers\Organizer\ListEventTicketsController;
 use App\Http\Controllers\Organizer\ListOrganizerEventsController;
 use App\Http\Controllers\Organizer\PublishEventController;
+use App\Http\Controllers\Organizer\SendEventNotificationController;
 use App\Http\Controllers\Organizer\ToggleEventAntiOrphanController;
 use App\Http\Controllers\Organizer\UpdateEventSettingsController;
 use App\Http\Controllers\Payment\CheckoutOrderController;
@@ -95,10 +99,15 @@ Route::prefix('v1')->group(static function (): void {
             ->name('resale.listings.index');
     });
 
-    // 3. Authenticated Customer Flows (Profile, Orders, Tickets, Waitlist & Resale)
+    // 3. Authenticated Customer Flows (Profile, Orders, Tickets, Notifications, Waitlist & Resale)
     Route::middleware('auth:sanctum')->group(static function (): void {
         Route::get('/profile', ShowProfileController::class)->name('profile.show');
         Route::patch('/profile', UpdateProfileController::class)->name('profile.update');
+
+        Route::get('/notifications', ListNotificationsController::class)->name('notifications.index');
+        Route::patch('/notifications/{notificationId}/read', MarkNotificationReadController::class)
+            ->whereNumber('notificationId')
+            ->name('notifications.read');
 
         Route::get('/orders', ListCustomerOrdersController::class)->name('orders.index');
         Route::get('/orders/{orderId}', ShowCustomerOrderController::class)
@@ -158,6 +167,13 @@ Route::prefix('v1')->group(static function (): void {
             Route::post('/events/{eventId}/publish', PublishEventController::class)
                 ->whereNumber('eventId')
                 ->name('organizer.events.publish');
+            Route::post('/events/{eventId}/cancel', CancelEventController::class)
+                ->whereNumber('eventId')
+                ->name('organizer.events.cancel');
+            Route::post('/events/{eventId}/notifications', SendEventNotificationController::class)
+                ->whereNumber('eventId')
+                ->middleware('throttle:3,60')
+                ->name('organizer.events.notifications.send');
             Route::patch('/events/{eventId}/anti-orphan', ToggleEventAntiOrphanController::class)
                 ->whereNumber('eventId')
                 ->name('organizer.events.anti-orphan');

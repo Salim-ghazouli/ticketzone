@@ -1,5 +1,4 @@
 <?php
-// app/Services/Organizer/PublishEventService.php
 
 declare(strict_types=1);
 
@@ -9,6 +8,7 @@ use App\DTOs\Auth\AuditEntryData;
 use App\DTOs\Organizer\PublishEventData;
 use App\Enums\EventSeatStatus;
 use App\Enums\EventStatus;
+use App\Events\EventPublished;
 use App\Exceptions\Domain\BusinessRuleViolationException;
 use App\Exceptions\Domain\EventNotFoundException;
 use App\Exceptions\Domain\InvalidStateTransitionException;
@@ -162,6 +162,14 @@ final readonly class PublishEventService
 
         /** @var Event $refreshed */
         $refreshed = $this->events->findEventWithTiers($event->id);
+        $venue = $this->layouts->findVenueById($event->venue_id);
+
+        EventPublished::dispatch(
+            eventId: $refreshed->id,
+            eventTitle: $refreshed->title,
+            categoryId: $refreshed->category_id,
+            venueCity: $venue !== null ? (string) $venue->city : '',
+        );
 
         return $refreshed;
     }

@@ -78,8 +78,18 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
     {
         return Ticket::query()
             ->select([
-                'id', 'event_id', 'event_seat_id', 'owner_user_id', 'current_order_id',
-                'version', 'status', 'assigned_gate', 'kid', 'qr_signature', 'used_at', 'created_at',
+                'id',
+                'event_id',
+                'event_seat_id',
+                'owner_user_id',
+                'current_order_id',
+                'version',
+                'status',
+                'assigned_gate',
+                'kid',
+                'qr_signature',
+                'used_at',
+                'created_at',
             ])
             ->where('current_order_id', $orderId)
             ->orderBy('event_seat_id')
@@ -98,12 +108,28 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
             ->join('seats AS s', 's.id', '=', 'es.seat_id')
             ->join('event_ticket_tiers AS tt', 'tt.id', '=', 'es.tier_id')
             ->select([
-                'tk.id', 'tk.event_id', 'tk.owner_user_id', 'tk.current_order_id',
-                'tk.version', 'tk.status', 'tk.assigned_gate', 'tk.kid', 'tk.qr_signature', 'tk.used_at', 'tk.created_at',
-                'e.title AS event_title', 'e.starts_at AS event_starts_at', 'e.doors_open_at',
-                'v.name AS venue_name', 'v.city AS venue_city',
-                's.section_code', 's.row_label', 's.seat_number',
-                'tt.name AS tier_name', 'tt.currency', 'es.price',
+                'tk.id',
+                'tk.event_id',
+                'tk.owner_user_id',
+                'tk.current_order_id',
+                'tk.version',
+                'tk.status',
+                'tk.assigned_gate',
+                'tk.kid',
+                'tk.qr_signature',
+                'tk.used_at',
+                'tk.created_at',
+                'e.title AS event_title',
+                'e.starts_at AS event_starts_at',
+                'e.doors_open_at',
+                'v.name AS venue_name',
+                'v.city AS venue_city',
+                's.section_code',
+                's.row_label',
+                's.seat_number',
+                'tt.name AS tier_name',
+                'tt.currency',
+                'es.price',
             ])
             ->where('tk.owner_user_id', $ownerUserId)
             ->orderByDesc('tk.created_at')
@@ -119,12 +145,28 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
             ->join('seats AS s', 's.id', '=', 'es.seat_id')
             ->join('event_ticket_tiers AS tt', 'tt.id', '=', 'es.tier_id')
             ->select([
-                'tk.id', 'tk.event_id', 'tk.owner_user_id', 'tk.current_order_id',
-                'tk.version', 'tk.status', 'tk.assigned_gate', 'tk.kid', 'tk.qr_signature', 'tk.used_at', 'tk.created_at',
-                'e.title AS event_title', 'e.starts_at AS event_starts_at', 'e.doors_open_at',
-                'v.name AS venue_name', 'v.city AS venue_city',
-                's.section_code', 's.row_label', 's.seat_number',
-                'tt.name AS tier_name', 'tt.currency', 'es.price',
+                'tk.id',
+                'tk.event_id',
+                'tk.owner_user_id',
+                'tk.current_order_id',
+                'tk.version',
+                'tk.status',
+                'tk.assigned_gate',
+                'tk.kid',
+                'tk.qr_signature',
+                'tk.used_at',
+                'tk.created_at',
+                'e.title AS event_title',
+                'e.starts_at AS event_starts_at',
+                'e.doors_open_at',
+                'v.name AS venue_name',
+                'v.city AS venue_city',
+                's.section_code',
+                's.row_label',
+                's.seat_number',
+                'tt.name AS tier_name',
+                'tt.currency',
+                'es.price',
             ])
             ->where('tk.id', $ticketId)
             ->first();
@@ -136,8 +178,8 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
     public function getManifestEntriesForEvent(int $eventId): array
     {
         $rows = DB::table('tickets')
-        ->select(['id', 'version', 'status', 'assigned_gate', 'kid'])
-        ->where('event_id', $eventId)
+            ->select(['id', 'version', 'status', 'assigned_gate', 'kid'])
+            ->where('event_id', $eventId)
             ->orderBy('id')
             ->get();
 
@@ -161,10 +203,10 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
     public function getVerifiableSigningKeys(): array
     {
         $rows = DB::table('signing_keys')
-        ->select(['kid', 'public_key', 'status'])
-        ->whereIn('status', ['active', 'grace'])
-        ->orderBy('kid')
-        ->get();
+            ->select(['kid', 'public_key', 'status'])
+            ->whereIn('status', ['active', 'grace'])
+            ->orderBy('kid')
+            ->get();
 
         $keys = [];
         foreach ($rows as $row) {
@@ -187,7 +229,7 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
     ): bool {
         // Sets status='used' and used_at together to satisfy chk_tickets_used_timestamp
         $affected = DB::table('tickets')
-        ->where('id', $ticketId)
+            ->where('id', $ticketId)
             ->where('event_id', $eventId)
             ->where('version', $expectedVersion)
             ->where('status', TicketStatus::Valid->value)
@@ -203,25 +245,25 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
     public function findTicketContextForResaleForUpdate(string $ticketId): ?object
     {
         return DB::table('tickets AS tk')
-        ->join('event_seats AS es', 'es.id', '=', 'tk.event_seat_id')
-        ->join('event_ticket_tiers AS tt', 'tt.id', '=', 'es.tier_id')
-        ->join('events AS e', 'e.id', '=', 'tk.event_id')
-        ->select([
-            'tk.id AS ticket_id',
-            'tk.event_id',
-            'tk.event_seat_id',
-            'tk.owner_user_id',
-            'tk.version',
-            'tk.status',
-            'es.tier_id',
-            'es.price AS original_price',
-            'tt.currency',
-            'tt.max_resale_price AS tier_max_resale_price',
-            'e.starts_at',
-            'e.resale_allowed',
-            'e.max_resale_markup_ratio',
-            'e.resale_cutoff_minutes',
-        ])
+            ->join('event_seats AS es', 'es.id', '=', 'tk.event_seat_id')
+            ->join('event_ticket_tiers AS tt', 'tt.id', '=', 'es.tier_id')
+            ->join('events AS e', 'e.id', '=', 'tk.event_id')
+            ->select([
+                'tk.id AS ticket_id',
+                'tk.event_id',
+                'tk.event_seat_id',
+                'tk.owner_user_id',
+                'tk.version',
+                'tk.status',
+                'es.tier_id',
+                'es.price AS original_price',
+                'tt.currency',
+                'tt.max_resale_price AS tier_max_resale_price',
+                'e.starts_at',
+                'e.resale_allowed',
+                'e.max_resale_markup_ratio',
+                'e.resale_cutoff_minutes',
+            ])
             ->where('tk.id', $ticketId)
             ->lockForUpdate()
             ->first();
@@ -235,7 +277,7 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
         CarbonImmutable $now,
     ): bool {
         $affected = DB::table('tickets')
-        ->where('id', $ticketId)
+            ->where('id', $ticketId)
             ->where('status', $fromStatus->value)
             ->when($expectedOwnerUserId !== null, static fn($q) => $q->where('owner_user_id', $expectedOwnerUserId))
             ->update([
@@ -259,7 +301,7 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
         $newVersion = $expectedCurrentVersion + 1;
 
         $affected = DB::table('tickets')
-        ->where('id', $ticketId)
+            ->where('id', $ticketId)
             ->where('owner_user_id', $fromUserId)
             ->where('version', $expectedCurrentVersion)
             ->where('status', TicketStatus::PendingSale->value)
@@ -287,5 +329,17 @@ final readonly class EloquentTicketRepository implements TicketRepositoryInterfa
         ]);
 
         return true;
+    }
+    // أضف في TicketRepositoryInterface و EloquentTicketRepository:
+    /** @return list<int> */
+    public function distinctActiveOwnerIdsForEvent(int $eventId): array
+    {
+        return DB::table('tickets')
+            ->where('event_id', $eventId)
+            ->whereIn('status', ['valid', 'listed', 'pending_sale'])
+            ->distinct()
+            ->pluck('owner_user_id')
+            ->map(static fn($id): int => (int) $id)
+            ->all();
     }
 }

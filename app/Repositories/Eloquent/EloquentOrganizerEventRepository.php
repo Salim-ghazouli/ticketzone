@@ -445,4 +445,36 @@ final readonly class EloquentOrganizerEventRepository implements OrganizerEventR
             ->orderBy('tk.created_at')
             ->chunk($chunkSize, $callback);
     }
+    // أضف في OrganizerEventRepositoryInterface و EloquentOrganizerEventRepository:
+    public function cancelEventAtomically(int $eventId, CarbonImmutable $now): bool
+    {
+        $affected = DB::table('events')
+            ->where('id', $eventId)
+            ->whereIn('status', ['published', 'sold_out'])
+            ->update(['status' => 'cancelled', 'updated_at' => $now]);
+
+        if ($affected !== 1) {
+            return false;
+        }
+
+        // Release active temporary holds and cancel active resale listings
+        DB::table('event_seats')
+            ->where('event_id', $eventId)
+            ->where('status', 'held')
+            ->update([
+                'status' => 'available',
+                'held_by_user_id' => null,
+                'hold_token' => null,
+                'hold_expires_at' => null,
+                'updated_at' => $now,
+            ]);
+
+        DB::table('resale_listings AS rl')
+            ->join('tickets AS tk', 'tk.id', '=', 'rl.ticket_id')
+            ->where('tk.event_id', $eventId)
+            ->whereIn('rl.status', ['active', 'reserved_waitlist'])
+            ->update(['rl.status' => 'cancelled', 'rl.updated_at' => $now]);
+
+        return true;
+    }
 }
