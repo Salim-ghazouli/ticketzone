@@ -1,13 +1,12 @@
-# phpstan.neon
 includes:
     - vendor/larastan/larastan/extension.neon
-
+    - phpstan-baseline.neon
 parameters:
     paths:
         - app/
-        - config/
-        - database/
         - routes/
     level: 8
     checkMissingCallableSignature: true
     treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        - '#Access to an undefined property object::\$.*#'

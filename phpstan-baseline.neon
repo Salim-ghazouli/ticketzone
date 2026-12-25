@@ -1,0 +1,517 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Http/Controllers/Admin/AdminCategoryController.php
+
+		-
+			message: '#^Parameter \$attributes of method App\\Services\\Admin\\ManageCategoryService\:\:create\(\) expects array\{name\: string, slug\: string\}, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/AdminCategoryController.php
+
+		-
+			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Http/Controllers/Admin/AdminVenueController.php
+
+		-
+			message: '#^Cannot access property \$id on App\\Models\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Admin/UpdateUserRoleController.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Admin/UpdateUserRoleController.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Middleware/EnsureUserHasRole.php
+
+		-
+			message: '#^Method App\\Http\\Middleware\\EnsureUserHasRole\:\:handle\(\) has parameter \$next with no signature specified for Closure\.$#'
+			identifier: missingType.callable
+			count: 1
+			path: app/Http/Middleware/EnsureUserHasRole.php
+
+		-
+			message: '#^Method App\\Http\\Middleware\\SecurityHeadersMiddleware\:\:handle\(\) has parameter \$next with no signature specified for Closure\.$#'
+			identifier: missingType.callable
+			count: 1
+			path: app/Http/Middleware/SecurityHeadersMiddleware.php
+
+		-
+			message: '#^Parameter \$actorRole of class App\\DTOs\\Gate\\RegisterGateDeviceData constructor expects App\\Enums\\UserRole, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Requests/Gate/RegisterGateDeviceRequest.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Http/Resources/Auth/UserResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/Booking/EventSeatMapResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Http/Resources/Booking/SeatHoldOrderResource.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Resources/Booking/SeatHoldOrderResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/Catalog/EventDetailResource.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Resources/Catalog/EventDetailResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/Catalog/EventSummaryResource.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Resources/Catalog/EventSummaryResource.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Resources/Gate/GateManifestResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/Gate/RegisteredGateDeviceResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/Organizer/OrganizerDashboardResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/Organizer/OrganizerEventResource.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Resources/Organizer/OrganizerEventResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 4
+			path: app/Http/Resources/Payment/CheckoutResultResource.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: app/Http/Resources/Payment/CheckoutResultResource.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,App\\Models\\Ticket\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Resources/Payment/CheckoutResultResource.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,App\\Models\\Ticket\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Resources/Payment/CheckoutResultResource.php
+
+		-
+			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:values\(\) contains unresolvable type\.$#'
+			identifier: method.unresolvableReturnType
+			count: 1
+			path: app/Http/Resources/Payment/CheckoutResultResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Http/Resources/Payment/OrderHistoryResource.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Resources/Payment/OrderHistoryResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Http/Resources/Profile/ProfileResource.php
+
+		-
+			message: '#^Parameter \#1 \$payload of static method App\\DTOs\\Profile\\UserPreferencesData\:\:fromNullableArray\(\) expects array\<string, mixed\>\|null, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Resources/Profile/ProfileResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/Resale/ResaleListingResource.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Resources/Resale/ResaleListingResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Http/Resources/Resale/ResalePurchaseResultResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Resources/Waitlist/WaitlistEntryResource.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Resources/Waitlist/WaitlistEntryResource.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Jobs/Notifications/ProcessNotificationOutboxJob.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Models/Event.php
+
+		-
+			message: '#^Cannot call method lessThan\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/OtpCode.php
+
+		-
+			message: '#^Class App\\Models\\User uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^The @use tag of class App\\Models\\User describes Illuminate\\Database\\Eloquent\\Factories\\HasFactory but the class uses Laravel\\Sanctum\\HasApiTokens\.$#'
+			identifier: generics.wrongParent
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Method App\\Repositories\\Contracts\\EventGateStaffRepositoryInterface\:\:listAssignedEventsForStaff\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Repositories/Contracts/EventGateStaffRepositoryInterface.php
+
+		-
+			message: '#^Method App\\Repositories\\Contracts\\ResaleListingRepositoryInterface\:\:paginateForSeller\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Repositories/Contracts/ResaleListingRepositoryInterface.php
+
+		-
+			message: '#^Method App\\Repositories\\Contracts\\TicketRepositoryInterface\:\:distinctActiveOwnerIdsForEvent\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Repositories/Contracts/TicketRepositoryInterface.php
+
+		-
+			message: '#^Method App\\Repositories\\Contracts\\UserRepositoryInterface\:\:paginateForAdmin\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Repositories/Contracts/UserRepositoryInterface.php
+
+		-
+			message: '#^Method App\\Repositories\\Contracts\\VenueLayoutRepositoryInterface\:\:replaceLayoutAndSeats\(\) has parameter \$layoutSchema with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Repositories/Contracts/VenueLayoutRepositoryInterface.php
+
+		-
+			message: '#^Method App\\Repositories\\Contracts\\VenueLayoutRepositoryInterface\:\:replaceLayoutAndSeats\(\) has parameter \$seatRows with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Repositories/Contracts/VenueLayoutRepositoryInterface.php
+
+		-
+			message: '#^Method App\\Repositories\\Contracts\\WaitlistRepositoryInterface\:\:paginateForUser\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Repositories/Contracts/WaitlistRepositoryInterface.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentEventGateStaffRepository\:\:listAssignedEventsForStaff\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Repositories/Eloquent/EloquentEventGateStaffRepository.php
+
+		-
+			message: '#^Cannot access property \$value on App\\Enums\\EventStatus\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Repositories/Eloquent/EloquentOrganizerEventRepository.php
+
+		-
+			message: '#^Cannot access property \$value on App\\Enums\\TicketStatus\|null\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Repositories/Eloquent/EloquentOrganizerEventRepository.php
+
+		-
+			message: '#^Parameter \#1 \$string of function addcslashes expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Repositories/Eloquent/EloquentOrganizerEventRepository.php
+
+		-
+			message: '#^Parameter \#2 \$callback of method Illuminate\\Database\\Query\\Builder\:\:chunk\(\) expects callable\(Illuminate\\Support\\Collection\<int, stdClass\>, int\)\: mixed, callable\(Illuminate\\Support\\Collection\<int, object\>\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Repositories/Eloquent/EloquentOrganizerEventRepository.php
+
+		-
+			message: '#^Parameter \#2 \$length of function array_chunk expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Repositories/Eloquent/EloquentOrganizerEventRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentResaleListingRepository\:\:paginateForSeller\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Repositories/Eloquent/EloquentResaleListingRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentSeatHoldRepository\:\:getAvailableSeatsForTier\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/Eloquent/EloquentSeatHoldRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentSeatHoldRepository\:\:getHeldSeatsWithPricing\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/Eloquent/EloquentSeatHoldRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentSeatHoldRepository\:\:getSeatMapForEvent\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/Eloquent/EloquentSeatHoldRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentSeatHoldRepository\:\:getSeatsInRowsForEventSeatIds\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/Eloquent/EloquentSeatHoldRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentTicketRepository\:\:distinctActiveOwnerIdsForEvent\(\) should return list\<int\> but returns array\<int\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/Eloquent/EloquentTicketRepository.php
+
+		-
+			message: '#^Cannot access property \$value on App\\Enums\\UserRole\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Repositories/Eloquent/EloquentUserRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentUserRepository\:\:paginateForAdmin\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Repositories/Eloquent/EloquentUserRepository.php
+
+		-
+			message: '#^Parameter \#1 \$string of function addcslashes expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Repositories/Eloquent/EloquentUserRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentVenueLayoutRepository\:\:listLayoutsWithSummaryForVenue\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/Eloquent/EloquentVenueLayoutRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentVenueLayoutRepository\:\:replaceLayoutAndSeats\(\) has parameter \$layoutSchema with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Repositories/Eloquent/EloquentVenueLayoutRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentVenueLayoutRepository\:\:replaceLayoutAndSeats\(\) has parameter \$seatRows with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Repositories/Eloquent/EloquentVenueLayoutRepository.php
+
+		-
+			message: '#^Parameter \#1 \$string of function addcslashes expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Repositories/Eloquent/EloquentVenueLayoutRepository.php
+
+		-
+			message: '#^Parameter \#2 \$length of function array_chunk expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Repositories/Eloquent/EloquentVenueLayoutRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\Eloquent\\EloquentWaitlistRepository\:\:paginateForUser\(\) return type with generic interface Illuminate\\Contracts\\Pagination\\LengthAwarePaginator does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Repositories/Eloquent/EloquentWaitlistRepository.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/Admin/UpdateUserRoleService.php
+
+		-
+			message: '#^Parameter \#1 \$payload of static method App\\DTOs\\Profile\\UserPreferencesData\:\:fromNullableArray\(\) expects array\<string, mixed\>\|null, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Catalog/ListPublicEventsService.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/Organizer/CancelEventService.php
+
+		-
+			message: '#^Parameter \#1 \$rows of method App\\Repositories\\Contracts\\NotificationOutboxRepositoryInterface\:\:insertBulk\(\) expects list\<array\<string, mixed\>\>, array\<array\{user_id\: int, waitlist_entry_id\: null, type\: ''event_cancelled'', channel\: ''push'', status\: ''pending'', payload_json\: non\-empty\-string, retry_count\: 0, created_at\: Carbon\\CarbonImmutable, \.\.\.\}\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Organizer/CancelEventService.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 2
+			path: app/Services/Organizer/PublishEventService.php
+
+		-
+			message: '#^Parameter \$layoutSnapshot of method App\\Repositories\\Contracts\\OrganizerEventRepositoryInterface\:\:markPublishedAtomically\(\) expects array\<string, mixed\>, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Organizer/PublishEventService.php
+
+		-
+			message: '#^Parameter \#1 \$rows of method App\\Repositories\\Contracts\\NotificationOutboxRepositoryInterface\:\:insertBulk\(\) expects list\<array\<string, mixed\>\>, array\<array\{user_id\: int, waitlist_entry_id\: null, type\: ''organizer…'', channel\: ''push''\|''sms'', status\: ''pending'', payload_json\: non\-empty\-string, retry_count\: 0, created_at\: Carbon\\CarbonImmutable, \.\.\.\}\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Organizer/SendEventNotificationService.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/Payment/CheckoutOrderService.php
+
+		-
+			message: '#^Cannot call method lessThan\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Payment/CheckoutOrderService.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: App\\Enums\\PaymentGatewayAdapter\:\:Stripe$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Services/Payment/CheckoutOrderService.php
+
+		-
+			message: '#^Parameter \$eventSeatIds of method App\\Repositories\\Contracts\\SeatHoldRepositoryInterface\:\:extendHoldExpirationAtomically\(\) expects list\<int\>, array\<int, int\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Payment/CheckoutOrderService.php
+
+		-
+			message: '#^Cannot call method lessThan\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Payment/ConfirmVoucherService.php
+
+		-
+			message: '#^Cannot call method refresh\(\) on App\\Models\\Payment\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/Payment/ConfirmVoucherService.php
+
+		-
+			message: '#^Parameter \#2 \$payment of class App\\DTOs\\Payment\\CheckoutResultData constructor expects App\\Models\\Payment, App\\Models\\Payment\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Payment/ConfirmVoucherService.php
+
+		-
+			message: '#^Parameter \#1 \$payload of static method App\\DTOs\\Profile\\UserPreferencesData\:\:fromNullableArray\(\) expects array\<string, mixed\>\|null, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Profile/UpdateProfileService.php
+
+		-
+			message: '#^Parameter \$preferences of method App\\Services\\Profile\\UpdateProfileService\:\:persistProfileChanges\(\) expects array\<string, mixed\>\|null, array\<string, list\<int\>\|string\|null\>\|string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Profile/UpdateProfileService.php

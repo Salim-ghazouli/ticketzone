@@ -26,8 +26,7 @@ final readonly class CancelEventService
         private TicketRepositoryInterface $tickets,
         private NotificationOutboxRepositoryInterface $outbox,
         private AuditLogRepositoryInterface $auditLogs,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array{event_id: int, status: string, notified_ticket_holders: int}
@@ -47,7 +46,7 @@ final readonly class CancelEventService
 
         $notifiedCount = DB::transaction(function () use ($event, $reason, $actor, $ipAddress, $now): int {
             if (! $this->events->cancelEventAtomically($event->id, $now)) {
-                throw InvalidStateTransitionException::forTransition('Event', (string) $event->status->value, 'cancelled');
+                throw InvalidStateTransitionException::make('Event', (string) $event->status->value, 'cancelled');
             }
 
             $ownerIds = $this->tickets->distinctActiveOwnerIdsForEvent($event->id);
@@ -58,7 +57,7 @@ final readonly class CancelEventService
                 'reason' => $reason,
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
-            $rows = array_map(static fn (int $uid): array => [
+            $rows = array_map(static fn(int $uid): array => [
                 'user_id' => $uid,
                 'waitlist_entry_id' => null,
                 'type' => 'event_cancelled',

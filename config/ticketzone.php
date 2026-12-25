@@ -1,5 +1,4 @@
 <?php
-// config/ticketzone.php (تحديث ملف الإعدادات بإضافة قسم catalog)
 
 declare(strict_types=1);
 
@@ -31,11 +30,9 @@ return [
         'hold_ttl_minutes' => (int) env('BOOKING_HOLD_TTL_MINUTES', 10),
         'platform_fee_rate' => (string) env('PLATFORM_FEE_RATE', '0.10'),
         'expired_release_chunk_size' => 200,
+        'anti_orphan_enabled' => (bool) env('BOOKING_ANTI_ORPHAN_ENABLED', true),
+        'max_suggest_seats' => 10,
     ],
-    'waitlist' => [
-        'offer_ttl_minutes' => (int) env('WAITLIST_OFFER_TTL_MINUTES', 15),
-    ],
-
     'payment' => [
         'voucher_ttl_minutes' => (int) env('PAYMENT_VOUCHER_TTL_MINUTES', 120),
         'reconciliation_chunk_size' => 100,
@@ -55,24 +52,12 @@ return [
         'syp_to_usd_rate' => (string) env('STRIPE_SYP_TO_USD_RATE', '15000'),
         'webhook_tolerance_seconds' => (int) env('STRIPE_WEBHOOK_TOLERANCE_SECONDS', 300),
     ],
-
     'gate' => [
-        'max_clock_drift_ms' => (int) env('GATE_MAX_CLOCK_DRIFT_MS', 300000), // 5 minutes
+        'max_clock_drift_ms' => (int) env('GATE_MAX_CLOCK_DRIFT_MS', 300000),
         'max_sync_batch_size' => 500,
         'manifest_disk' => (string) env('GATE_MANIFEST_DISK', 'local'),
         'manifest_directory' => 'manifests',
     ],
-
-    'booking' => [
-        'hold_ttl_minutes' => (int) env('BOOKING_HOLD_TTL_MINUTES', 10),
-        'platform_fee_rate' => (string) env('PLATFORM_FEE_RATE', '0.10'),
-        'expired_release_chunk_size' => 200,
-        'anti_orphan_enabled' => (bool) env('BOOKING_ANTI_ORPHAN_ENABLED', true),
-        'max_suggest_seats' => 10,
-    ],
-
-    // config/ticketzone.php (أضف القسمين resale و notifications داخل المصفوفة المعادة)
-
     'resale' => [
         'platform_fee_rate' => (string) env('RESALE_PLATFORM_FEE_RATE', '0.05'),
         'default_per_page' => 15,
